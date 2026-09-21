@@ -1,218 +1,338 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[codz]
-*$py.class
+import tkinter as tk
+from tkinter import ttk
 
-# C extensions
-*.so
+class AplicacionIA:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Explorador de Inteligencia Artificial")
+        self.root.geometry("1150x780")
+        self.root.minsize(950, 650)
 
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+        
+        self.COLOR_BG_PRINCIPAL = "#0f0817"   
+        self.COLOR_BG_SECUNDARIO = "#1a0f2e" 
+        self.COLOR_ACCENTO_1 = "#a855f7"    
+        self.COLOR_ACCENTO_2 = "#d8b4fe"     
+        self.COLOR_TEXTO_MAIN = "#ffffff"    
+        self.COLOR_TEXTO_MUTED = "#cbd5e1"   
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
+        self.FUEN_TITULO = ("Segoe UI", 16, "bold")
+        self.FUEN_SUBTITULO = ("Segoe UI", 11, "bold")
+        self.FUEN_TEXTO = ("Segoe UI", 9)
+        self.FUEN_ANIO = ("Segoe UI", 10, "bold")
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+        self.root.configure(bg=self.COLOR_BG_PRINCIPAL)
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py.cover
-.hypothesis/
-.pytest_cache/
-cover/
+        
+        self.glosario = [
+            ("1. Modelo de IA", "Es un sistema que ha sido entrenado utilizando datos para realizar una determinada tarea. Dependiendo de su función, puede utilizarse para hacer predicciones, clasificar información, reconocer objetos o generar contenido."),
+            ("2. Machine Learning", "Es una rama de la inteligencia artificial que permite que las computadoras aprendan a partir de datos y experiencias. En lugar de programar cada respuesta, el sistema identifica patrones y utiliza lo aprendido para realizar predicciones o tomar decisiones."),
+            ("3. Deep Learning", "Es una técnica de aprendizaje automático que utiliza redes neuronales con varias capas. Se utiliza para trabajar con grandes cantidades de información y tareas como reconocimiento de imágenes, voz y procesamiento de lenguaje."),
+            ("4. Red neuronal artificial", "Es un modelo de inteligencia artificial inspirado en el funcionamiento de las neuronas del cerebro humano. Está formada por unidades conectadas que procesan información y permiten identificar patrones en los datos."),
+            ("5. Aprendizaje supervisado", "Es un método de aprendizaje automático en el que el modelo recibe datos que ya tienen respuestas conocidas. Con estos ejemplos aprende a reconocer patrones para después realizar predicciones sobre información nueva."),
+            ("6. Aprendizaje no supervisado", "Es un método en el que el modelo recibe datos sin respuestas previamente establecidas. La IA analiza la información y busca patrones, relaciones o grupos que puedan existir dentro de los datos."),
+            ("7. Aprendizaje por refuerzo", "Es una técnica en la que un sistema aprende mediante la interacción con un entorno. Cuando realiza una acción recibe una recompensa o una penalización, lo que le ayuda a aprender cuáles decisiones producen mejores resultados."),
+            ("8. Modelo fundacional", "Es un modelo de inteligencia artificial entrenado con grandes cantidades de datos y que puede servir como base para diferentes aplicaciones. Puede adaptarse para realizar tareas específicas sin tener que comenzar el entrenamiento desde cero."),
+            ("9. IA generativa", "Es un tipo de inteligencia artificial capaz de crear contenido nuevo a partir de los patrones que aprendió durante su entrenamiento. Puede generar textos, imágenes, audio, videos, código y otros tipos de contenido."),
+            ("10. Procesamiento del Lenguaje Natural (PLN)", "Es un área de la IA que permite a las computadoras trabajar con el lenguaje humano. Se utiliza para comprender textos, traducir idiomas, responder preguntas, generar contenido y desarrollar asistentes virtuales."),
+            ("11. Visión por computadora", "Es una tecnología que permite que las computadoras analicen e interpreten imágenes y videos. Puede utilizarse para identificar objetos, reconocer rostros, analizar fotografías y detectar diferentes características visuales."),
+            ("12. Robótica inteligente", "Es la aplicación de la inteligencia artificial en robots para que puedan percibir su entorno, aprender, tomar decisiones y realizar acciones de manera más autónoma."),
+            ("13. Agente inteligente", "Es un sistema de inteligencia artificial capaz de percibir información de su entorno, analizarla y realizar acciones para alcanzar un objetivo determinado."),
+            ("14. Reconocimiento de patrones", "Es la capacidad de un sistema de IA para identificar características, comportamientos o relaciones que se repiten dentro de un conjunto de datos."),
+            ("15. Automatización inteligente", "Es el uso de inteligencia artificial para realizar tareas o procesos de manera automática, permitiendo que el sistema analice información y tome ciertas decisiones."),
+            ("16. LLM", "Modelo de lenguaje entrenado con grandes cantidades de texto que puede comprender y generar lenguaje humano."),
+            ("17. Datos de entrenamiento", "Son los datos utilizados para enseñar a un modelo de inteligencia artificial. Estos datos permiten que el sistema encuentre patrones y aprenda a realizar la tarea para la que fue diseñado."),
+            ("18. Transformer", "Es una arquitectura utilizada en muchos sistemas modernos de inteligencia artificial, especialmente en modelos de lenguaje. Permite analizar las relaciones entre diferentes partes de una información y procesarlas de manera eficiente."),
+            ("19. Inferencia", "Proceso mediante el cual un modelo de IA utiliza lo aprendido durante su entrenamiento para generar una respuesta o realizar una predicción."),
+            ("20. Token", "Es una unidad de información que los modelos de lenguaje utilizan para procesar texto. Puede representar una palabra completa, una parte de una palabra, un número o incluso un símbolo.")
+        ]
 
-# Translations
-*.mo
-*.pot
+        
+        self.linea_tiempo = [
+            ("1943", "Primer modelo de neurona", "McCulloch y Pitts propusieron un modelo matemático que imitaba una neurona humana.", "neurona"),
+            ("1950", "Test de Turing", "Alan Turing planteó una prueba para determinar si una máquina podía pensar.", "turing"),
+            ("1956", "Nace la IA en Dartmouth", "En la conferencia de Dartmouth se utilizó formalmente el término Inteligencia Artificial.", "dartmouth"),
+            ("1966", "ELIZA Chatbot", "Se desarrolló uno de los primeros programas capaces de simular una conversación.", "eliza"),
+            ("1970", "Sistemas Expertos", "Sistemas basados en reglas para resolver problemas complejos de toma de decisiones.", "sistemas_expertos"),
+            ("1974", "Primer Invierno de la IA", "Se reducen fondos e investigación por falsas expectativas no cumplidas.", "invierno"),
+            ("1980", "Algoritmo Backpropagation", "Se popularizan las redes multicapa y el algoritmo de retropropagación.", "backprop"),
+            ("1997", "Deep Blue vs Kasparov", "Deep Blue derrotó al campeón mundial de ajedrez Garry Kasparov.", "ajedrez"),
+            ("2011", "Watson y Asistentes de Voz", "IBM Watson gana Jeopardy! y Apple lanza Siri al mercado masivo.", "siri"),
+            ("2012", "Revolución de AlexNet", "AlexNet obtiene resultados históricos en visión por computadora e impulsa el Deep Learning.", "vision"),
+            ("2017", "Arquitectura Transformer", "Se presenta la arquitectura Transformer ('Attention is All You Need').", "transformer"),
+            ("2022", "Lanzamiento de ChatGPT", "ChatGPT se hace público y desata la fiebre de la Inteligencia Artificial Generativa.", "chatgpt"),
+            ("2024", "Expansión en la Industria", "La IA generativa se integra en educación, programación y flujos de trabajo.", "empresa"),
+            ("2025", "Agentes Autónomos y EU AI Act", "Transición hacia agentes que ejecutan tareas y regulación global.", "agentes"),
+            ("2026", "Enjambres de Agentes IA", "Sistemas interconectados de múltiples agentes colaborando en tiempo real.", "enjambre")
+        ]
 
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
+        self._configurar_estilos_ttk()
+        self._construir_interfaz()
 
-# Flask stuff:
-instance/
-.webassets-cache
+    def _configurar_estilos_ttk(self):
+        style = ttk.Style()
+        style.theme_use("default")
+        
+        style.configure("TNotebook", background=self.COLOR_BG_PRINCIPAL, borderwidth=0)
+        style.configure("TNotebook.Tab", 
+                        background=self.COLOR_BG_SECUNDARIO, 
+                        foreground=self.COLOR_ACCENTO_2,
+                        padding=[20, 10], 
+                        font=("Segoe UI", 11, "bold"),
+                        borderwidth=0)
+        style.map("TNotebook.Tab", 
+                  background=[("selected", self.COLOR_ACCENTO_1)], 
+                  foreground=[("selected", "#ffffff")])
 
-# Scrapy stuff:
-.scrapy
+    def _construir_interfaz(self):
+        # Header
+        header = tk.Frame(self.root, bg=self.COLOR_BG_PRINCIPAL, pady=15)
+        header.pack(fill=tk.X, padx=20)
+        
+        tk.Label(header, text="INTELIGENCIA ARTIFICIAL", 
+                 font=("Segoe UI", 18, "bold"), 
+                 bg=self.COLOR_BG_PRINCIPAL, 
+                 fg=self.COLOR_ACCENTO_1).pack(anchor="w")
+        
+        tk.Label(header, text="Glosario y Linea del Tiempo", 
+                 font=self.FUEN_TEXTO, 
+                 bg=self.COLOR_BG_PRINCIPAL, 
+                 fg=self.COLOR_TEXTO_MUTED).pack(anchor="w")
 
-# Sphinx documentation
-docs/_build/
+        # Contenedor de Pestañas
+        notebook = ttk.Notebook(self.root)
+        notebook.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 20))
 
-# PyBuilder
-.pybuilder/
-target/
+        tab_glosario = tk.Frame(notebook, bg=self.COLOR_BG_PRINCIPAL)
+        tab_timeline = tk.Frame(notebook, bg=self.COLOR_BG_PRINCIPAL)
 
-# Jupyter Notebook
-.ipynb_checkpoints
+        notebook.add(tab_glosario, text="  📖 Glosario ")
+        notebook.add(tab_timeline, text="  ⏳ Línea del Tiempo  ")
 
-# IPython
-profile_default/
-ipython_config.py
+        self._construir_vista_glosario(tab_glosario)
+        self._construir_vista_timeline_grafica(tab_timeline)
 
-# pyenv
-#   For a library or package, you might want to ignore these files since the code is
-#   intended to run in multiple environments; otherwise, check them in:
-# .python-version
+    def _construir_vista_glosario(self, parent):
+        canvas, scrollbar, scroll_frame = self._crear_area_desplazable(parent)
 
-# pipenv
-#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
-#   However, in case of collaboration, if having platform-specific dependencies or dependencies
-#   having no cross-platform support, pipenv may install dependencies that don't work, or not
-#   install all needed dependencies.
-# Pipfile.lock
+        for titulo, desc in self.glosario:
+            card = tk.Frame(scroll_frame, bg=self.COLOR_BG_SECUNDARIO, bd=0, highlightthickness=1, highlightbackground="#381a5c")
+            card.pack(fill=tk.X, expand=True, pady=6, padx=10)
 
-# UV
-#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-# uv.lock
+            accent_bar = tk.Frame(card, bg=self.COLOR_ACCENTO_1, width=4)
+            accent_bar.pack(side=tk.LEFT, fill=tk.Y)
 
-# poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
-# poetry.lock
-# poetry.toml
+            content = tk.Frame(card, bg=self.COLOR_BG_SECUNDARIO, padx=15, pady=12)
+            content.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-# pdm
-#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
-#   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.
-#   https://pdm-project.org/en/latest/usage/project/#working-with-version-control
-# pdm.lock
-# pdm.toml
-.pdm-python
-.pdm-build/
+            lbl_title = tk.Label(content, text=titulo, font=self.FUEN_SUBTITULO, 
+                                 bg=self.COLOR_BG_SECUNDARIO, fg=self.COLOR_ACCENTO_1, anchor="w")
+            lbl_title.pack(fill=tk.X)
 
-# pixi
-#   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
-# pixi.lock
-#   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one
-#   in the .venv directory. It is recommended not to include this directory in version control.
-.pixi
+            lbl_desc = tk.Label(content, text=desc, font=self.FUEN_TEXTO, 
+                                bg=self.COLOR_BG_SECUNDARIO, fg=self.COLOR_TEXTO_MAIN, 
+                                justify="left", wraplength=780, anchor="w")
+            lbl_desc.pack(fill=tk.X, pady=(5, 0))
 
-# PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
-__pypackages__/
+    def _dibujar_icono_especifico(self, canvas, tipo):
+        """Genera una ilustración vectorial única para cada evento histórico"""
+        canvas.delete("all")
+        bg_col = self.COLOR_BG_SECUNDARIO
+        canvas.create_rectangle(0, 0, 65, 65, fill=bg_col, outline="")
 
-# Celery stuff
-celerybeat-schedule
-celerybeat.pid
+        if tipo == "neurona":
+            canvas.create_line(15, 15, 32, 32, fill=self.COLOR_ACCENTO_1, width=2)
+            canvas.create_line(50, 15, 32, 32, fill=self.COLOR_ACCENTO_1, width=2)
+            canvas.create_line(15, 50, 32, 32, fill=self.COLOR_ACCENTO_1, width=2)
+            canvas.create_line(50, 50, 32, 32, fill=self.COLOR_ACCENTO_1, width=2)
+            canvas.create_oval(10, 10, 20, 20, fill=self.COLOR_ACCENTO_2, outline="")
+            canvas.create_oval(45, 10, 55, 20, fill=self.COLOR_ACCENTO_2, outline="")
+            canvas.create_oval(10, 45, 20, 55, fill=self.COLOR_ACCENTO_2, outline="")
+            canvas.create_oval(45, 45, 55, 55, fill=self.COLOR_ACCENTO_2, outline="")
+            canvas.create_oval(25, 25, 39, 39, fill=self.COLOR_ACCENTO_1, outline="#ffffff")
 
-# Redis
-*.rdb
-*.aof
-*.pid
+        elif tipo == "turing": 
+            canvas.create_rectangle(12, 12, 52, 42, fill=self.COLOR_BG_PRINCIPAL, outline=self.COLOR_ACCENTO_1, width=2)
+            canvas.create_line(25, 50, 39, 50, fill=self.COLOR_ACCENTO_1, width=3)
+            canvas.create_line(32, 42, 32, 50, fill=self.COLOR_ACCENTO_1, width=2)
+            canvas.create_text(32, 27, text="?", font=("Segoe UI", 16, "bold"), fill=self.COLOR_ACCENTO_2)
 
-# RabbitMQ
-mnesia/
-rabbitmq/
-rabbitmq-data/
+        elif tipo == "dartmouth": 
+            canvas.create_polygon(32, 10, 15, 35, 25, 35, 18, 50, 46, 50, 39, 35, 49, 35, fill=self.COLOR_ACCENTO_1)
+            canvas.create_rectangle(29, 50, 35, 58, fill=self.COLOR_ACCENTO_2, outline="")
 
-# ActiveMQ
-activemq-data/
+        elif tipo == "eliza": 
+            canvas.create_polygon(12, 15, 52, 15, 52, 42, 28, 42, 18, 52, 20, 42, 12, 42, fill=self.COLOR_ACCENTO_1)
+            canvas.create_text(32, 28, text="...", font=("Segoe UI", 14, "bold"), fill="#ffffff")
 
-# SageMath parsed files
-*.sage.py
+        elif tipo == "sistemas_expertos": 
+            canvas.create_oval(18, 18, 46, 46, fill="", outline=self.COLOR_ACCENTO_1, width=3)
+            canvas.create_oval(27, 27, 37, 37, fill=self.COLOR_ACCENTO_2, outline="")
+            for x, y in [(32, 10), (32, 54), (10, 32), (54, 32)]:
+                canvas.create_line(32, 32, x, y, fill=self.COLOR_ACCENTO_1, width=3)
 
-# Environments
-.env
-.envrc
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+        elif tipo == "invierno":
+            canvas.create_line(32, 12, 32, 52, fill=self.COLOR_ACCENTO_2, width=2)
+            canvas.create_line(12, 32, 52, 32, fill=self.COLOR_ACCENTO_2, width=2)
+            canvas.create_line(18, 18, 46, 46, fill=self.COLOR_ACCENTO_2, width=2)
+            canvas.create_line(18, 46, 46, 18, fill=self.COLOR_ACCENTO_2, width=2)
 
-# Spyder project settings
-.spyderproject
-.spyproject
+        elif tipo == "backprop": 
+            canvas.create_oval(12, 22, 22, 32, fill=self.COLOR_ACCENTO_1)
+            canvas.create_oval(27, 12, 37, 22, fill=self.COLOR_ACCENTO_1)
+            canvas.create_oval(27, 32, 37, 42, fill=self.COLOR_ACCENTO_1)
+            canvas.create_oval(42, 22, 52, 32, fill=self.COLOR_ACCENTO_2)
+            canvas.create_line(22, 27, 27, 17, fill=self.COLOR_ACCENTO_1)
+            canvas.create_line(22, 27, 27, 37, fill=self.COLOR_ACCENTO_1)
+            canvas.create_line(37, 17, 42, 27, fill=self.COLOR_ACCENTO_1)
+            canvas.create_line(37, 37, 42, 27, fill=self.COLOR_ACCENTO_1)
 
-# Rope project settings
-.ropeproject
+        elif tipo == "ajedrez": 
+            canvas.create_rectangle(20, 18, 44, 24, fill=self.COLOR_ACCENTO_1)
+            canvas.create_polygon(22, 24, 42, 24, 38, 48, 26, 48, fill=self.COLOR_ACCENTO_1)
+            canvas.create_rectangle(16, 48, 48, 54, fill=self.COLOR_ACCENTO_2)
 
-# mkdocs documentation
-/site
+        elif tipo == "siri":
+            canvas.create_rectangle(26, 12, 38, 34, fill=self.COLOR_ACCENTO_1)
+            canvas.create_arc(18, 20, 46, 40, start=180, extent=180, style=tk.ARC, outline=self.COLOR_ACCENTO_2, width=2)
+            canvas.create_line(32, 40, 32, 52, fill=self.COLOR_ACCENTO_2, width=2)
+            canvas.create_line(22, 52, 42, 52, fill=self.COLOR_ACCENTO_2, width=2)
 
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
+        elif tipo == "vision":
+            canvas.create_arc(12, 12, 52, 52, start=45, extent=90, style=tk.ARC, outline=self.COLOR_ACCENTO_1, width=3)
+            canvas.create_arc(12, 12, 52, 52, start=225, extent=90, style=tk.ARC, outline=self.COLOR_ACCENTO_1, width=3)
+            canvas.create_oval(25, 25, 39, 39, fill=self.COLOR_ACCENTO_2, outline="")
 
-# Pyre type checker
-.pyre/
+        elif tipo == "transformer": 
+            canvas.create_rectangle(12, 12, 52, 22, fill=self.COLOR_ACCENTO_1)
+            canvas.create_rectangle(12, 27, 52, 37, fill=self.COLOR_ACCENTO_2)
+            canvas.create_rectangle(12, 42, 52, 52, fill=self.COLOR_ACCENTO_1)
 
-# pytype static type analyzer
-.pytype/
+        elif tipo == "chatgpt": 
+            canvas.create_polygon(32, 8, 37, 24, 53, 29, 37, 34, 32, 50, 27, 34, 11, 29, 27, 24, fill=self.COLOR_ACCENTO_1)
+            canvas.create_polygon(48, 10, 50, 16, 56, 18, 50, 20, 48, 26, 46, 20, 40, 18, 46, 16, fill=self.COLOR_ACCENTO_2)
 
-# Cython debug symbols
-cython_debug/
+        elif tipo == "empresa": 
+            canvas.create_rectangle(15, 20, 35, 54, fill=self.COLOR_ACCENTO_1)
+            canvas.create_rectangle(35, 10, 50, 54, fill=self.COLOR_ACCENTO_2)
+            canvas.create_rectangle(20, 26, 25, 32, fill="#ffffff")
+            canvas.create_rectangle(20, 38, 25, 44, fill="#ffffff")
 
-# PyCharm
-#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#   and can be added to the global gitignore or merged into this file.  For a more nuclear
-#   option (not recommended) you can uncomment the following to ignore the entire idea folder.
-# .idea/
+        elif tipo == "agentes": 
+            canvas.create_polygon(32, 12, 52, 20, 52, 38, 32, 54, 12, 38, 12, 20, fill=self.COLOR_ACCENTO_1)
+            canvas.create_text(32, 32, text="✓", font=("Segoe UI", 16, "bold"), fill="#ffffff")
 
-# Abstra
-#   Abstra is an AI-powered process automation framework.
-#   Ignore directories containing user credentials, local state, and settings.
-#   Learn more at https://abstra.io/docs
-.abstra/
+        elif tipo == "enjambre": 
+            for cx, cy in [(18, 20), (46, 20), (32, 46)]:
+                canvas.create_oval(cx-6, cy-6, cx+6, cy+6, fill=self.COLOR_ACCENTO_2)
+            canvas.create_line(18, 20, 46, 20, fill=self.COLOR_ACCENTO_1, width=2)
+            canvas.create_line(46, 20, 32, 46, fill=self.COLOR_ACCENTO_1, width=2)
+            canvas.create_line(32, 46, 18, 20, fill=self.COLOR_ACCENTO_1, width=2)
 
-# Visual Studio Code
-#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore 
-#   that can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#   and can be added to the global gitignore or merged into this file. However, if you prefer, 
-#   you could uncomment the following to ignore the entire vscode folder
-# .vscode/
-# Temporary file for partial code execution
-tempCodeRunnerFile.py
+    def _construir_vista_timeline_grafica(self, parent):
+        canvas = tk.Canvas(parent, bg=self.COLOR_BG_PRINCIPAL, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        scroll_frame = tk.Frame(canvas, bg=self.COLOR_BG_PRINCIPAL)
 
-# Ruff stuff:
-.ruff_cache/
+        scroll_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=scroll_frame, anchor="nw", width=880)
+        canvas.configure(yscrollcommand=scrollbar.set)
 
-# PyPI configuration file
-.pypirc
+        def _on_mousewheel(event):
+            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        
+        canvas.bind_all("<MouseWheel>", _on_mousewheel)
 
-# Marimo
-marimo/_static/
-marimo/_lsp/
-__marimo__/
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(10, 0), pady=10)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y, pady=10)
 
-# Streamlit
-.streamlit/secrets.toml
+        
+        canvas_linea = tk.Canvas(scroll_frame, bg=self.COLOR_BG_PRINCIPAL, highlightthickness=0, width=860, height=len(self.linea_tiempo) * 140 + 50)
+        canvas_linea.pack(fill=tk.BOTH, expand=True)
+
+        eje_x = 430  
+        y_inicio = 50
+        espaciado_y = 135
+
+       
+        y_fin = y_inicio + len(self.linea_tiempo) * espaciado_y - 60
+        canvas_linea.create_line(eje_x, y_inicio, eje_x, y_fin, fill=self.COLOR_ACCENTO_1, width=4)
+
+        
+        for i, (anio, titulo, desc, id_icono) in enumerate(self.linea_tiempo):
+            y_pos = y_inicio + (i * espaciado_y)
+            lado_izq = (i % 2 == 0)
+
+           
+            canvas_linea.create_oval(eje_x - 9, y_pos - 9, eje_x + 9, y_pos + 9, fill=self.COLOR_ACCENTO_1, outline="#ffffff", width=2)
+            canvas_linea.create_oval(eje_x - 4, y_pos - 4, eje_x + 4, y_pos + 4, fill=self.COLOR_BG_PRINCIPAL)
+
+            
+            card_width = 360
+            card_height = 105
+
+            if lado_izq:
+                x_card_start = eje_x - 40 - card_width
+                x_line_start = eje_x - 9
+                x_line_end = eje_x - 40
+            else:
+                x_card_start = eje_x + 40
+                x_line_start = eje_x + 9
+                x_line_end = eje_x + 40
+
+            
+            canvas_linea.create_line(x_line_start, y_pos, x_line_end, y_pos, fill=self.COLOR_ACCENTO_2, width=2, dash=(4, 2))
+
+           
+            card = tk.Frame(scroll_frame, bg=self.COLOR_BG_SECUNDARIO, bd=0, highlightthickness=1, highlightbackground="#381a5c")
+            canvas_linea.create_window(x_card_start, y_pos - (card_height // 2), window=card, anchor="nw", width=card_width, height=card_height)
+
+          
+            cv_img = tk.Canvas(card, width=65, height=65, bg=self.COLOR_BG_SECUNDARIO, highlightthickness=0)
+            cv_img.pack(side=tk.LEFT, padx=(10, 5), pady=10)
+            self._dibujar_icono_especifico(cv_img, id_icono)
+
+            
+            padding_frame = tk.Frame(card, bg=self.COLOR_BG_SECUNDARIO, padx=5, pady=8)
+            padding_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+           
+            header_frame = tk.Frame(padding_frame, bg=self.COLOR_BG_SECUNDARIO)
+            header_frame.pack(fill=tk.X)
+
+            badge = tk.Frame(header_frame, bg=self.COLOR_ACCENTO_1, padx=5, pady=2)
+            badge.pack(side=tk.LEFT, padx=(0, 6))
+
+            lbl_badge = tk.Label(badge, text=anio, font=self.FUEN_ANIO, bg=self.COLOR_ACCENTO_1, fg="#ffffff")
+            lbl_badge.pack()
+
+            lbl_title = tk.Label(header_frame, text=titulo, font=self.FUEN_SUBTITULO, bg=self.COLOR_BG_SECUNDARIO, fg=self.COLOR_ACCENTO_2, anchor="w")
+            lbl_title.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+            
+            lbl_desc = tk.Label(padding_frame, text=desc, font=self.FUEN_TEXTO, bg=self.COLOR_BG_SECUNDARIO, fg=self.COLOR_TEXTO_MUTED, justify="left", wraplength=250, anchor="w")
+            lbl_desc.pack(fill=tk.X, pady=(4, 0))
+
+    def _crear_area_desplazable(self, parent):
+        canvas = tk.Canvas(parent, bg=self.COLOR_BG_PRINCIPAL, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        scroll_frame = tk.Frame(canvas, bg=self.COLOR_BG_PRINCIPAL)
+
+        scroll_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=scroll_frame, anchor="nw", width=840)
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        def _on_mousewheel(event):
+            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        
+        canvas.bind_all("<MouseWheel>", _on_mousewheel)
+
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(10, 0), pady=10)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y, pady=10)
+
+        return canvas, scrollbar, scroll_frame
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = AplicacionIA(root)
+    root.mainloop()
