@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Interactivo - Inteligencia Artificial</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom CSS & Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col md:flex-row antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-full md:w-72 bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 flex-shrink-0 flex flex-col justify-between sticky top-0 z-40 md:h-screen">
+        <div>
+            <!-- Header Logo -->
+            <div class="p-5 flex items-center justify-between border-b border-slate-800/80">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-gradient-to-tr from-indigo-500 to-purple-600 rounded-xl shadow-lg shadow-indigo-500/20">
+                        <i data-lucide="bot" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">Portal IA</h1>
+                        <p class="text-xs text-slate-400">Modulo Educativo</p>
+                    </div>
+                </div>
+                <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav id="navMenu" class="hidden md:block p-4 space-y-1.5 transition-all">
+                <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Menú Principal</p>
+                
+                <button onclick="switchTab('timeline')" id="btn-timeline" class="nav-item w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-200 bg-indigo-600 text-white shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="clock" class="w-5 h-5 text-indigo-400"></i>
+                    <span>Línea del Tiempo</span>
+                </button>
+
+                <button onclick="switchTab('info-debil')" id="btn-info-debil" class="nav-item w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-cyan-400"></i>
+                    <span>Infografía Débil</span>
+                </button>
+
+                <button onclick="switchTab('info-fuerte')" id="btn-info-fuerte" class="nav-item w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    <i data-lucide="brain" class="w-5 h-5 text-amber-400"></i>
+                    <span>Infografía Fuerte</span>
+                </button>
+
+                <button onclick="switchTab('info-super')" id="btn-info-super" class="nav-item w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-purple-400"></i>
+                    <span>Infografía Superinteligente</span>
+                </button>
+
+                <button onclick="switchTab('glosario')" id="btn-glosario" class="nav-item w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    <i data-lucide="book-open" class="w-5 h-5 text-emerald-400"></i>
+                    <span>Glosario</span>
+                </button>
+
+                <button onclick="switchTab('ensayo')" id="btn-ensayo" class="nav-item w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    <i data-lucide="file-text" class="w-5 h-5 text-rose-400"></i>
+                    <span>Ensayo</span>
+                </button>
+
+                <!-- Ubicado exactamente debajo de Ensayo -->
+                <button onclick="switchTab('info-algoritmo')" id="btn-info-algoritmo" class="nav-item w-full flex items-center space-x-3 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    <i data-lucide="network" class="w-5 h-5 text-blue-400"></i>
+                    <span>Infografía Algoritmo</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="hidden md:block p-4 border-t border-slate-800/80 text-xs text-slate-500">
+            <p>Inteligencia Artificial 2026</p>
+            <p class="mt-0.5">Plataforma Interactiva</p>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+        
+        <!-- SECTION 1: LÍNEA DEL TIEMPO -->
+        <section id="section-timeline" class="tab-content space-y-6">
+            <header class="border-b border-slate-800 pb-5">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-indigo-500/10 text-indigo-400 text-xs font-semibold rounded-full mb-3 border border-indigo-500/20">
+                    <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                    <span>Evolución Histórica</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Línea del Tiempo de la IA</h2>
+                <p class="text-slate-400 text-sm mt-1">Explora el recorrido cronológico y los hitos fundamentales del desarrollo tecnológico.</p>
+            </header>
+
+            <div class="space-y-8">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl transition hover:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                            Parte 1: Inicios y Fundamentos (1950 - 2024)
+                        </h3>
+                        <button onclick="openModal('1.jpg.png')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-indigo-300 rounded-lg flex items-center gap-1.5 transition">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Ver pantalla completa
+                        </button>
+                    </div>
+                    <div class="overflow-hidden rounded-xl bg-slate-950 flex justify-center cursor-pointer group" onclick="openModal('1.jpg.png')">
+                        <img src="1.jpg.png" alt="Línea del Tiempo 1" class="w-full h-auto object-contain max-h-[700px] group-hover:scale-[1.01] transition duration-300" onerror="this.onerror=null; this.src='1.jpg';">
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl transition hover:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                            Parte 2: Era de Agentes e Integración (2025 - 2026+)
+                        </h3>
+                        <button onclick="openModal('2.png.png')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-purple-300 rounded-lg flex items-center gap-1.5 transition">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Ver pantalla completa
+                        </button>
+                    </div>
+                    <div class="overflow-hidden rounded-xl bg-slate-950 flex justify-center cursor-pointer group" onclick="openModal('2.png.png')">
+                        <img src="2.png.png" alt="Línea del Tiempo 2" class="w-full h-auto object-contain max-h-[700px] group-hover:scale-[1.01] transition duration-300" onerror="this.onerror=null; this.src='2.png';">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: INFOGRAFÍA DÉBIL -->
+        <section id="section-info-debil" class="tab-content hidden space-y-6">
+            <header class="border-b border-slate-800 pb-5">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-cyan-500/10 text-cyan-400 text-xs font-semibold rounded-full mb-3 border border-cyan-500/20">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                    <span>IA Especializada</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Infografía: IA Débil (ANI)</h2>
+                <p class="text-slate-400 text-sm mt-1">Análisis detallado de la cámara inteligente y sistemas enfocados en tareas específicas.</p>
+            </header>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl flex justify-center">
+                <div class="max-w-4xl w-full cursor-pointer group" onclick="openModal('IA DEBIL.jpg.png')">
+                    <img src="IA DEBIL.jpg.png" alt="Infografía IA Débil" class="w-full h-auto rounded-xl object-contain shadow-2xl group-hover:opacity-95 transition" onerror="this.onerror=null; this.src='IA DEBIL.jpg';">
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: INFOGRAFÍA FUERTE -->
+        <section id="section-info-fuerte" class="tab-content hidden space-y-6">
+            <header class="border-b border-slate-800 pb-5">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-amber-500/10 text-amber-400 text-xs font-semibold rounded-full mb-3 border border-amber-500/20">
+                    <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                    <span>IA General (AGI)</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Infografía: IA Fuerte</h2>
+                <p class="text-slate-400 text-sm mt-1">Comprender, razonar y adaptarse ante cualquier situación similar al cerebro humano.</p>
+            </header>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl flex justify-center">
+                <div class="max-w-4xl w-full cursor-pointer group" onclick="openModal('IA fuerte.jpg.png')">
+                    <img src="IA fuerte.jpg.png" alt="Infografía IA Fuerte" class="w-full h-auto rounded-xl object-contain shadow-2xl group-hover:opacity-95 transition" onerror="this.onerror=null; this.src='IA fuerte.jpg';">
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: INFOGRAFÍA SUPERINTELIGENTE -->
+        <section id="section-info-super" class="tab-content hidden space-y-6">
+            <header class="border-b border-slate-800 pb-5">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-purple-500/10 text-purple-400 text-xs font-semibold rounded-full mb-3 border border-purple-500/20">
+                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                    <span>Superinteligencia (ASI)</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Infografía: IA Superinteligente</h2>
+                <p class="text-slate-400 text-sm mt-1">Trascendencia y la superación de las capacidades intelectuales humanas.</p>
+            </header>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl flex justify-center">
+                <div class="max-w-4xl w-full cursor-pointer group" onclick="openModal('IA superinteligente.jpg.png')">
+                    <img src="IA superinteligente.jpg.png" alt="Infografía IA Superinteligente" class="w-full h-auto rounded-xl object-contain shadow-2xl group-hover:opacity-95 transition" onerror="this.onerror=null; this.src='IA superinteligente.jpg';">
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: GLOSARIO CON BÚSQUEDA INTERACTIVA -->
+        <section id="section-glosario" class="tab-content hidden space-y-6">
+            <header class="border-b border-slate-800 pb-5">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-semibold rounded-full mb-3 border border-emerald-500/20">
+                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                    <span>Diccionario de Términos</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Glosario Interactivo</h2>
+                <p class="text-slate-400 text-sm mt-1">Busca, filtra y selecciona conceptos clave relacionados con la Inteligencia Artificial.</p>
+            </header>
+
+            <div class="relative max-w-2xl">
+                <div class="relative flex items-center">
+                    <i data-lucide="search" class="w-5 h-5 absolute left-4 text-slate-400 pointer-events-none"></i>
+                    <input type="text" id="searchInput" placeholder="Escribe para buscar un término (ej. IA Débil, Algoritmo, Turing)..." autocomplete="off" class="w-full bg-slate-900 border border-slate-700 rounded-xl py-3.5 pl-11 pr-10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 shadow-lg transition">
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="absolute right-3 text-slate-400 hover:text-white hidden p-1">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div id="autocompleteDropdown" class="hidden absolute left-0 right-0 mt-2 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 max-h-60 overflow-y-auto divide-y divide-slate-800">
+                </div>
+            </div>
+
+            <div id="selectedTermCard" class="hidden bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <span id="cardCategory" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Concepto Seleccionado</span>
+                        <h3 id="cardTitle" class="text-2xl font-bold text-white mt-2">--</h3>
+                    </div>
+                    <button onclick="closeSelectedCard()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p id="cardDescription" class="text-slate-300 mt-4 leading-relaxed text-base">--</p>
+            </div>
+
+            <div>
+                <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Todos los Términos</h3>
+                <div id="glossaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: ENSAYO -->
+        <section id="section-ensayo" class="tab-content hidden space-y-6">
+            <header class="border-b border-slate-800 pb-5">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-rose-500/10 text-rose-400 text-xs font-semibold rounded-full mb-3 border border-rose-500/20">
+                    <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                    <span>Reflexión Escrita</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Ensayo sobre la Inteligencia Artificial</h2>
+                <p class="text-slate-400 text-sm mt-1">Impacto y presencia de la tecnología en nuestra vida cotidiana.</p>
+            </header>
+
+            <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/20 border border-slate-800 rounded-2xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+                <div class="absolute -top-12 -right-12 w-40 h-40 bg-rose-500/5 rounded-full blur-3xl pointer-events-none"></div>
+                
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="p-2.5 bg-rose-500/10 rounded-xl border border-rose-500/20 text-rose-400">
+                        <i data-lucide="quote" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white">El Impacto y la Evolución de la Inteligencia Artificial en la Vida Cotidiana</h3>
+                        <p class="text-xs text-slate-400">Ensayo analítico y reflexivo</p>
+                    </div>
+                </div>
+
+                <div class="prose prose-invert max-w-none text-slate-200 text-base sm:text-lg leading-relaxed space-y-6 bg-slate-950/40 p-6 sm:p-8 rounded-xl border border-slate-800/80 shadow-inner">
+                    <p>
+                        En las últimas décadas, la tecnología ha avanzado a pasos agigantados, transformando profundamente la manera en que vivimos, trabajamos y nos comunicamos. En el centro de esta revolución se encuentra la Inteligencia Artificial (IA), una disciplina de la informática que busca crear sistemas capaces de realizar tareas que habitualmente requerían de la inteligencia humana. Actualmente, la Inteligencia Artificial es una tecnología que forma parte de muchas actividades que realizamos todos los días. Aunque muchas veces no nos damos cuenta, está presente cuando usamos redes sociales, buscamos información en internet, utilizamos asistentes virtuales o incluso cuando algunas aplicaciones nos recomiendan contenido. La IA ha avanzado mucho y puede ser de gran ayuda para realizar diferentes tareas de una manera más rápida.
+                    </p>
+                    <p>
+                        El alcance de la Inteligencia Artificial va mucho más allá de lo que percibimos a simple vista. En el ámbito diario, los algoritmos de aprendizaje automático analizan grandes volúmenes de datos para personalizar nuestras experiencias. Por ejemplo, en las plataformas de entretenimiento, la IA predice qué películas o canciones podrían gustarnos en función de nuestros hábitos anteriores. En la educación y el trabajo, facilita la redacción, la traducción de idiomas en tiempo real, la automatización de procesos complejos y el análisis de datos masivos en cuestión de segundos, optimizando el tiempo y reduciendo el margen de error humano.
+                    </p>
+                    <p>
+                        Además, su impacto es sumamente relevante en campos cruciales como la medicina, donde ayuda a diagnosticar enfermedades de manera temprana a través del procesamiento de imágenes médicas, o en la movilidad, donde impulsa el desarrollo de vehículos autónomos y la gestión eficiente del tráfico en las grandes ciudades.
+                    </p>
+                    <p>
+                        A pesar de sus múltiples beneficios, el avance acelerado de la Inteligencia Artificial también plantea importantes desafíos. Uno de los temas más debatidos es el impacto en el mercado laboral, ya que la automatización puede reemplazar ciertos empleos tradicionales, lo que exige una continua recapacitación de las personas. Por otro lado, existen dilemas éticos relacionados con la privacidad de la información, el uso responsable de los datos personales y los sesgos algorítmicos, los cuales pueden reproducir prejuicios si los sistemas son entrenados con información parcial o discriminatoria. Por ello, es fundamental que el desarrollo de la IA esté acompañado de regulaciones éticas y de un uso consciente por parte de los usuarios.
+                    </p>
+                    <p>
+                        En definitiva, la Inteligencia Artificial ha dejado de ser un concepto de ciencia ficción para convertirse en una herramienta indispensable de nuestro presente. Si bien representa una oportunidad extraordinaria para impulsar el progreso científico, económico y social, su verdadero valor dependerá de la manera en que la humanidad decida guiar su desarrollo. Utilizada con responsabilidad, ética y criterio humano, la Inteligencia Artificial continuará siendo un aliado clave para resolver problemas complejos y mejorar la calidad de vida de las futuras generaciones.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 7: INFOGRAFÍA ALGORITMO -->
+        <section id="section-info-algoritmo" class="tab-content hidden space-y-6">
+            <header class="border-b border-slate-800 pb-5">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-blue-500/10 text-blue-400 text-xs font-semibold rounded-full mb-3 border border-blue-500/20">
+                    <i data-lucide="network" class="w-3.5 h-3.5"></i>
+                    <span>Estructuras y Búsqueda</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Infografía: Métodos de Búsqueda en IA</h2>
+                <p class="text-slate-400 text-sm mt-1">Clasificación y mecanismos de los algoritmos de búsqueda y optimización.</p>
+            </header>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl flex justify-center">
+                <div class="max-w-5xl w-full cursor-pointer group" onclick="openModal('infografia algoritmo.jpg.jpg')">
+                    <img src="infografia algoritmo.jpg.jpg" alt="Infografía Algoritmos de Búsqueda" class="w-full h-auto rounded-xl object-contain shadow-2xl group-hover:opacity-95 transition" onerror="this.onerror=null; this.src='infografia algoritmo.jpg';">
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal for Viewing Fullsize Images -->
+    <div id="imageModal" class="fixed inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <button onclick="closeModal()" class="absolute top-5 right-5 text-slate-300 hover:text-white bg-slate-800/80 p-2.5 rounded-full transition z-50">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <div class="max-w-6xl max-h-[90vh] overflow-auto p-2">
+            <img id="modalImage" src="" alt="Vista ampliada" class="max-w-full h-auto rounded-lg mx-auto">
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        lucide.createIcons();
+
+        const glossaryData = [
+            {
+                id: "ia",
+                term: "Inteligencia Artificial (IA)",
+                category: "General",
+                definition: "Disciplina científica y tecnológica dedicada a crear sistemas capaces de realizar tareas que normalmente requieren inteligencia humana, como el aprendizaje, razonamiento y resolución de problemas."
+            },
+            {
+                id: "ia-debil",
+                term: "IA Débil (ANI)",
+                category: "Clasificación",
+                definition: "Artificial Narrow Intelligence. Sistemas diseñados y entrenados para realizar una tarea específica (como reconocimiento facial, cámaras inteligentes o asistentes de voz)."
+            },
+            {
+                id: "ia-fuerte",
+                term: "IA Fuerte (AGI)",
+                category: "Clasificación",
+                definition: "Artificial General Intelligence. Inteligencia hipotética capaz de entender, aprender y aplicar conocimientos en cualquier área del saber con la flexibilidad mental de un humano."
+            },
+            {
+                id: "superinteligencia",
+                term: "Superinteligencia (ASI)",
+                category: "Futuro",
+                definition: "Artificial Superintelligence. Intelecto que supera de manera radical el rendimiento cognitivo humano en prácticamente todos los campos, incluyendo la creatividad científica y habilidades sociales."
+            },
+            {
+                id: "test-turing",
+                term: "Test de Turing",
+                category: "Evaluación",
+                definition: "Prueba desarrollada por Alan Turing en 1950 para determinar si una máquina puede exhibir un comportamiento inteligente indistinguible del de un ser humano."
+            },
+            {
+                id: "deep-learning",
+                term: "Aprendizaje Profundo (Deep Learning)",
+                category: "Técnica",
+                definition: "Subcampo del aprendizaje automático estructurado mediante redes neuronales artificiales profundas para procesar grandes volúmenes de datos complejos."
+            },
+            {
+                id: "redes-neuronales",
+                term: "Redes Neuronales Artificiales",
+                category: "Arquitectura",
+                definition: "Modelos computacionales inspirados en las conexiones biológicas del cerebro humano que procesan información mediante capas de nodos interconectados."
+            },
+            {
+                id: "algoritmo",
+                term: "Algoritmo",
+                category: "Fundamento",
+                definition: "Conjunto ordenado y finito de instrucciones computacionales diseñadas para realizar un cálculo o resolver un problema específico."
+            },
+            {
+                id: "agentes-autonomos",
+                term: "Agentes Autónomos",
+                category: "Sistemas",
+                definition: "Programas capaces de tomar decisiones y ejecutar secuencias de tareas de manera independiente sin intervención humana continua."
+            },
+            {
+                id: "llm",
+                term: "Modelos de Lenguaje (LLM)",
+                category: "Generativa",
+                definition: "Grandes modelos lingüísticos entrenados con vastas cantidades de texto para comprender, resumir, traducir y generar lenguaje natural de forma coherente."
+            },
+            {
+                id: "transformer",
+                term: "Arquitectura Transformer",
+                category: "Redes",
+                definition: "Modelo de aprendizaje profundo presentado en 2017 basado en el mecanismo de 'Atención', pilar fundamental de tecnologías como ChatGPT."
+            },
+            {
+                id: "camara-inteligente",
+                term: "Cámara Inteligente",
+                category: "Aplicación Débil",
+                definition: "Software integrado en smartphones que analiza escenas, iluminación y sujetos en tiempo real mediante algoritmos para optimizar la fotografía final."
+            }
+        ];
+
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const navMenu = document.getElementById('navMenu');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            navMenu.classList.toggle('hidden');
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            const activeSection = document.getElementById(`section-${tabId}`);
+            if (activeSection) {
+                activeSection.classList.remove('hidden');
+            }
+
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-500/20');
+                btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-800/60');
+            });
+
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800/60');
+                activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-500/20');
+            }
+
+            if (window.innerWidth < 768) {
+                navMenu.classList.add('hidden');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openModal(imageSrc) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modalImg.src = imageSrc;
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('imageModal').classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        const searchInput = document.getElementById('searchInput');
+        const dropdown = document.getElementById('autocompleteDropdown');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        const glossaryGrid = document.getElementById('glossaryGrid');
+        const selectedCard = document.getElementById('selectedTermCard');
+
+        function renderGlossaryGrid(items) {
+            glossaryGrid.innerHTML = '';
+            if (items.length === 0) {
+                glossaryGrid.innerHTML = `
+                    <div class="col-span-full py-8 text-center text-slate-500">
+                        No se encontraron términos que coincidan con la búsqueda.
+                    </div>`;
+                return;
+            }
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 hover:border-slate-700 p-5 rounded-xl cursor-pointer transition duration-200 group flex flex-col justify-between";
+                card.onclick = () => selectTerm(item);
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400 group-hover:text-emerald-400 transition">${item.category}</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-600 group-hover:text-emerald-400 transition transform group-hover:translate-x-1"></i>
+                        </div>
+                        <h4 class="font-bold text-white group-hover:text-emerald-300 transition">${item.term}</h4>
+                        <p class="text-xs text-slate-400 mt-2 line-clamp-2">${item.definition}</p>
+                    </div>
+                `;
+                glossaryGrid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function selectTerm(item) {
+            document.getElementById('cardTitle').innerText = item.term;
+            document.getElementById('cardCategory').innerText = item.category;
+            document.getElementById('cardDescription').innerText = item.definition;
+            selectedCard.classList.remove('hidden');
+            dropdown.classList.add('hidden');
+            searchInput.value = item.term;
+            clearBtn.classList.remove('hidden');
+
+            selectedCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function closeSelectedCard() {
+            selectedCard.classList.add('hidden');
+        }
+
+        function clearSearch() {
+            searchInput.value = '';
+            clearBtn.classList.add('hidden');
+            dropdown.classList.add('hidden');
+            closeSelectedCard();
+            renderGlossaryGrid(glossaryData);
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+
+            if (query.length > 0) {
+                clearBtn.classList.remove('hidden');
+                const filtered = glossaryData.filter(item => 
+                    item.term.toLowerCase().includes(query) || 
+                    item.definition.toLowerCase().includes(query) ||
+                    item.category.toLowerCase().includes(query)
+                );
+
+                dropdown.innerHTML = '';
+                if (filtered.length > 0) {
+                    filtered.forEach(item => {
+                        const option = document.createElement('div');
+                        option.className = "px-4 py-3 hover:bg-slate-800 cursor-pointer flex items-center justify-between text-sm transition";
+                        option.onclick = () => selectTerm(item);
+                        option.innerHTML = `
+                            <span class="font-medium text-white">${item.term}</span>
+                            <span class="text-xs text-slate-400">${item.category}</span>
+                        `;
+                        dropdown.appendChild(option);
+                    });
+                } else {
+                    dropdown.innerHTML = `<div class="px-4 py-3 text-sm text-slate-500">Sin coincidencias</div>`;
+                }
+                dropdown.classList.remove('hidden');
+                renderGlossaryGrid(filtered);
+            } else {
+                clearBtn.classList.add('hidden');
+                dropdown.classList.add('hidden');
+                renderGlossaryGrid(glossaryData);
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        renderGlossaryGrid(glossaryData);
+    </script>
+</body>
+</html>
