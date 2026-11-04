@@ -1,0 +1,221 @@
+import sys
+import requests
+import unicodedata
+import re
+from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtWidgets import (
+    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
+    QTextEdit, QPushButton, QProgressBar, QMessageBox, QFrame
+)
+
+# Clave API propia extraída de tu cuenta de Machine Learning for Kids
+API_KEY_DEFAULT = "961f7580-d80b-11f1-9dc5-57ef277878c80cd02259-7d84-4d30-a90f-ac7efe9d66df"
+
+class WorkerThread(QThread):
+    """Hilo secundario para realizar la consulta HTTP sin congelar la ventana."""
+    resultado_exito = pyqtSignal(str, float)
+    resultado_error = pyqtSignal(str)
+
+    def __init__(self, texto):
+        super().__init__()
+        self.texto = texto
+
+    def run(self):
+        url = f"https://machinelearningforkids.co.uk/api/scratch/{API_KEY_DEFAULT}/classify"
+        try:
+            respuesta = requests.get(url, params={"data": self.texto}, timeout=15)
+            respuesta.raise_for_status()
+            datos = respuesta.json()
+
+            prediccion = datos[0] if isinstance(datos, list) and datos else datos
+            
+            if isinstance(prediccion, dict) and "class_name" in prediccion:
+                etiqueta = prediccion["class_name"].strip()
+                confianza = float(prediccion.get("confidence", 0))
+                self.resultado_exito.emit(etiqueta, confianza)
+            else:
+                self.resultado_error.emit("Respuesta vacía o formato incorrecto recibido del modelo.")
+
+        except requests.Timeout:
+            self.resultado_error.emit("La consulta tardó demasiado tiempo en responder.")
+        except Exception as error:
+            self.resultado_error.emit(f"Error al conectar con la API: {error}")
+
+
+class ClasificadorApp(QWidget):
+    """Ventana principal de la aplicación con interfaz gráfica moderna en PyQt6."""
+
+    MAPA_CLASES = {
+        "busqueda informada": "Búsqueda informada",
+        "informada": "Búsqueda informada",
+        "busqueda no informada": "Búsqueda no informada",
+        "no informada": "Búsqueda no informada",
+        "busqueda evolutiva": "Búsqueda evolutiva",
+        "evolutiva": "Búsqueda evolutiva",
+        "no es una busqueda": "No es una búsqueda",
+        "no es busqueda": "No es una búsqueda"
+    }
+
+    def __init__(self):
+        super().__init__()
+        self.init_ui()
+
+    def init_ui(self):
+        self.setWindowTitle("IA Detector | Clasificador de Algoritmos")
+        self.resize(700, 550)
+        self.setStyleSheet("""
+            QWidget {
+                background-color: #0F172A;
+                color: #F8FAFC;
+                font-family: 'Segoe UI', sans-serif;
+            }
+            QFrame#card {
+                background-color: #1E293B;
+                border-radius: 12px;
+                padding: 16px;
+            }
+            QTextEdit {
+                background-color: #0F172A;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                color: #E2E8F0;
+                font-size: 14px;
+                padding: 10px;
+            }
+            QPushButton#btnClasificar {
+                background-color: #6366F1;
+                color: white;
+                font-weight: bold;
+                font-size: 14px;
+                border-radius: 8px;
+                padding: 10px 20px;
+            }
+            QPushButton#btnClasificar:hover {
+                background-color: #4F46E5;
+            }
+            QPushButton#btnLimpiar {
+                background-color: #334155;
+                color: #94A3B8;
+                border-radius: 8px;
+                padding: 10px 16px;
+            }
+            QPushButton#btnLimpiar:hover {
+                background-color: #475569;
+                color: white;
+            }
+            QProgressBar {
+                border: none;
+                background-color: #334155;
+                height: 6px;
+                border-radius: 3px;
+            }
+            QProgressBar::chunk {
+                background-color: #38BDF8;
+                border-radius: 3px;
+            }
+        """)
+
+        layout = QVBoxLayout()
+        layout.setContentsMargins(30, 30, 30, 30)
+
+        # Encabezado
+        lbl_titulo = QLabel("Clasificador de Algoritmos")
+        lbl_titulo.setStyleSheet("font-size: 24px; font-weight: bold; color: #38BDF8;")
+        lbl_subtitulo = QLabel("Introduce la descripción del problema para identificar su tipo de búsqueda.")
+        lbl_subtitulo.setStyleSheet("color: #94A3B8; font-size: 13px; margin-bottom: 15px;")
+        
+        layout.addWidget(lbl_titulo)
+        layout.addWidget(lbl_subtitulo)
+
+        # Contenedor Central
+        card = QFrame()
+        card.setObjectName("card")
+        card_layout = QVBoxLayout(card)
+
+        self.txt_entrada = QTextEdit()
+        self.txt_entrada.setPlaceholderText("Escribe aquí el texto que quieres probar con tu modelo...")
+        card_layout.addWidget(self.txt_entrada)
+
+        # Botones
+        btn_layout = QHBoxLayout()
+        self.btn_clasificar = QPushButton("Analizar Texto")
+        self.btn_clasificar.setObjectName("btnClasificar")
+        self.btn_clasificar.clicked.connect(self.procesar_clasificacion)
+
+        self.btn_limpiar = QPushButton("Borrar")
+        self.btn_limpiar.setObjectName("btnLimpiar")
+        self.btn_limpiar.clicked.connect(self.limpiar_campos)
+
+        btn_layout.addWidget(self.btn_clasificar)
+        btn_layout.addWidget(self.btn_limpiar)
+        card_layout.addLayout(btn_layout)
+
+        # Indicador de Carga
+        self.barra_carga = QProgressBar()
+        self.barra_carga.setRange(0, 0)
+        self.barra_carga.hide()
+        card_layout.addWidget(self.barra_carga)
+
+        # Etiqueta de Resultado
+        self.lbl_resultado = QLabel("Esperando entrada...")
+        self.lbl_resultado.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_resultado.setStyleSheet("font-size: 16px; font-weight: bold; color: #94A3B8; margin-top: 15px;")
+        card_layout.addWidget(self.lbl_resultado)
+
+        layout.addWidget(card)
+        self.setLayout(layout)
+
+    def normalizar(self, texto):
+        """Remueve acentos, mayúsculas y caracteres especiales para comparar etiquetas."""
+        texto_limpio = unicodedata.normalize("NFKD", texto.lower().strip())
+        texto_limpio = "".join(c for c in texto_limpio if not unicodedata.combining(c))
+        return re.sub(r"[_\-]+", " ", texto_limpio)
+
+    def procesar_clasificacion(self):
+        texto = self.txt_entrada.toPlainText().strip()
+        if not texto:
+            QMessageBox.warning(self, "Campo Vacío", "Por favor ingresa un texto para analizar.")
+            return
+
+        self.btn_clasificar.setEnabled(False)
+        self.btn_limpiar.setEnabled(False)
+        self.barra_carga.show()
+        self.lbl_resultado.setText("Analizando texto con la IA...")
+        self.lbl_resultado.setStyleSheet("color: #38BDF8; font-size: 15px;")
+
+        self.worker = WorkerThread(texto)
+        self.worker.resultado_exito.connect(self.al_obtener_resultado)
+        self.worker.resultado_error.connect(self.al_obtener_error)
+        self.worker.start()
+
+    def al_obtener_resultado(self, etiqueta_raw, confianza):
+        self.finalizar_carga()
+        
+        etiqueta_normalizada = self.normalizar(etiqueta_raw)
+        clase_final = self.MAPA_CLASES.get(etiqueta_normalizada, etiqueta_raw)
+
+        self.lbl_resultado.setText(f"Resultado: {clase_final}\nConfianza: {confianza:.1f}%")
+        self.lbl_resultado.setStyleSheet("font-size: 18px; font-weight: bold; color: #4ADE80;")
+
+    def al_obtener_error(self, mensaje_error):
+        self.finalizar_carga()
+        self.lbl_resultado.setText("Error en la clasificación")
+        self.lbl_resultado.setStyleSheet("font-size: 16px; font-weight: bold; color: #F87171;")
+        QMessageBox.critical(self, "Error de Conexión", mensaje_error)
+
+    def finalizar_carga(self):
+        self.barra_carga.hide()
+        self.btn_clasificar.setEnabled(True)
+        self.btn_limpiar.setEnabled(True)
+
+    def limpiar_campos(self):
+        self.txt_entrada.clear()
+        self.lbl_resultado.setText("Esperando entrada...")
+        self.lbl_resultado.setStyleSheet("font-size: 16px; font-weight: bold; color: #94A3B8; margin-top: 15px;")
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    ventana = ClasificadorApp()
+    ventana.show()
+    sys.exit(app.exec())
