@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoVision AI — Clasificador y Upcycling Creativo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    canvas { border-radius: 1rem; }
+
+    /* Animaciones para los contenedores y el taller DIY */
+    .tapa-bote {
+      transform-origin: left bottom;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .bote-abierto .tapa-bote {
+      transform: rotate(-38deg) translateY(-6px);
+    }
+    @keyframes reboteBote {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.12, 0.9); }
+      70% { transform: scale(0.95, 1.05); }
+    }
+    .bote-tragando {
+      animation: reboteBote 0.5s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Barra superior -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl">
+          ♻️
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">EcoVision <span class="text-emerald-400">Studio</span></h1>
+          <p class="text-xs text-slate-400">Clasificación Inteligente + Asistente de Upcycling con IA</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Input para API Key de Gemini -->
+        <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5">
+          <span class="text-xs text-slate-400 mr-2">🔑 Gemini Key:</span>
+          <input id="api-key-input" type="password" placeholder="Pega tu AIzaSy..." onchange="guardarApiKey()" class="bg-transparent text-xs text-emerald-300 focus:outline-none w-28 sm:w-36" />
+        </div>
+
+        <span id="badge-nivel" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          🌱 Nivel 1: Aprendiz Verde
+        </span>
+
+        <button id="btn-voz" onclick="toggleVoz()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+          🔊 Voz: ON
+        </button>
+
+        <button onclick="reiniciarModelo()" class="px-3 py-1.5 rounded-xl bg-sky-950/70 hover:bg-sky-900/70 text-sky-300 text-xs font-semibold border border-sky-800/60 transition cursor-pointer">
+          🔄 Reiniciar modelo
+        </button>
+
+        <!-- BOTÓN APARTADO DE HISTORIAL GENERAL -->
+        <button onclick="toggleModalHistorial()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition cursor-pointer flex items-center gap-2">
+          📋 Historial
+          <span id="contador-historial-badge" class="bg-slate-950 text-indigo-300 px-2 py-0.5 rounded-full text-[11px] font-extrabold">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MODAL / APARTADO DESPLEGABLE DE HISTORIAL GENERAL -->
+  <div id="modal-historial" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-6 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+        <div>
+          <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+            📋 Historial de Objetos Escaneados
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Registro completo de residuos clasificados y reutilizados</p>
+        </div>
+        <button onclick="toggleModalHistorial()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div id="lista-historial" class="p-6 space-y-3 overflow-y-auto flex-1">
+        <p class="text-sm text-slate-500 text-center py-10">Aún no hay objetos registrados en el historial.</p>
+      </div>
+
+      <div class="p-5 border-t border-slate-800 bg-slate-950/70 flex flex-col sm:flex-row gap-3">
+        <button onclick="enviarHistorialGmail()" class="flex-1 py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-2">
+          ✉️ Enviar reporte por Gmail
+        </button>
+        <button onclick="borrarHistorial()" class="flex-1 py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-2">
+          🗑️ Borrar historial
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL / CONTENIDO DE UN CONTENEDOR O TALLER DIY ESPECÍFICO -->
+  <div id="modal-contenedor-detalle" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-contenedor-caja" class="bg-slate-900 border-2 border-slate-700 rounded-3xl w-full max-w-lg max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-6 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+        <div class="flex items-center gap-3">
+          <span id="detalle-bote-icono" class="text-3xl">🧴</span>
+          <div>
+            <h2 id="detalle-bote-titulo" class="text-xl font-extrabold text-white">Contenedor AMARILLO</h2>
+            <p id="detalle-bote-subtitulo" class="text-xs text-slate-400 mt-0.5">Objetos depositados en este espacio</p>
+          </div>
+        </div>
+        <button onclick="cerrarModalContenedor()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div id="lista-objetos-bote" class="p-6 space-y-3 overflow-y-auto flex-1">
+        <p class="text-sm text-slate-500 text-center py-10">Este espacio aún está vacío.</p>
+      </div>
+
+      <div class="p-4 border-t border-slate-800 bg-slate-950/70 flex justify-end">
+        <button onclick="cerrarModalContenedor()" class="py-2.5 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm transition cursor-pointer">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-7xl mx-auto w-full px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 flex-1">
+
+    <!-- COLUMNA IZQUIERDA: Cámara / Subir Imagen y Detección (7 columnas) -->
+    <section class="lg:col-span-7 flex flex-col gap-6">
+      
+      <!-- Visor Dual (Cámara o Subir Imagen) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col items-center">
+        
+        <!-- Selector de Modo -->
+        <div class="w-full max-w-[400px] grid grid-cols-2 gap-2 p-1.5 bg-slate-950 rounded-2xl border border-slate-800 mb-4">
+          <button id="tab-camara" onclick="cambiarModo('camara')" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-500 text-slate-950 transition cursor-pointer">
+            📷 Cámara en vivo
+          </button>
+          <button id="tab-imagen" onclick="cambiarModo('imagen')" class="py-2 px-3 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition cursor-pointer">
+            📁 Subir imagen
+          </button>
+        </div>
+
+        <div class="w-full flex justify-between items-center mb-4">
+          <span class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="status-text">Listo para iniciar escáner</span>
+          </span>
+          <span id="confianza-badge" class="text-xs font-mono bg-slate-800 px-3 py-1 rounded-lg text-slate-400">
+            Confianza: 0%
+          </span>
+        </div>
+
+        <!-- MODO 1: CONTENEDOR DE WEBCAM -->
+        <div id="vista-camara" class="w-full flex flex-col items-center">
+          <div id="webcam-container" class="w-full max-w-[400px] aspect-square bg-slate-950 rounded-2xl border-2 border-dashed border-slate-700 flex flex-col items-center justify-center overflow-hidden relative">
+            <p class="text-slate-500 text-sm text-center px-6">
+              Activa la cámara para identificar residuos y descubrir cómo darles una segunda vida.
+            </p>
+          </div>
+
+          <button id="btn-iniciar" onclick="init()" class="mt-5 w-full max-w-[400px] py-3.5 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+            🚀 Activar Escáner Inteligente
+          </button>
+        </div>
+
+        <!-- MODO 2: CONTENEDOR DE SUBIDA DE IMAGEN -->
+        <div id="vista-imagen" class="hidden w-full flex flex-col items-center">
+          <label for="input-archivo" class="w-full max-w-[400px] aspect-square bg-slate-950 rounded-2xl border-2 border-dashed border-slate-700 hover:border-emerald-500/60 flex flex-col items-center justify-center overflow-hidden relative cursor-pointer transition group">
+            <img id="imagen-preview" class="hidden w-full h-full object-contain" alt="Vista previa" />
+            <div id="placeholder-subida" class="text-center px-6 space-y-2">
+              <div class="text-4xl group-hover:scale-110 transition">🖼️</div>
+              <p class="text-sm font-bold text-slate-300">Haz clic aquí para elegir una foto</p>
+              <p class="text-xs text-slate-500">Soporta JPG, PNG o WEBP desde tu dispositivo</p>
+            </div>
+          </label>
+          <input id="input-archivo" type="file" accept="image/*" onchange="procesarImagenSubida(event)" class="hidden" />
+
+          <!-- Botones de control de imagen -->
+          <div class="mt-5 w-full max-w-[400px] flex gap-2.5">
+            <label for="input-archivo" class="flex-1 py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs sm:text-sm text-center tracking-wide shadow-lg shadow-indigo-500/20 transition cursor-pointer flex items-center justify-center gap-1.5">
+              📤 Seleccionar imagen
+            </label>
+
+            <button id="btn-quitar-imagen" onclick="quitarImagen()" class="hidden py-3.5 px-4 rounded-2xl bg-rose-600/90 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-lg shadow-rose-500/20 transition cursor-pointer flex items-center justify-center gap-1.5">
+              🗑️ Quitar imagen
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Tarjeta Dinámica de Resultado y Opciones -->
+      <div id="tarjeta-resultado" class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 transition-all duration-300">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-wider font-bold text-slate-400 mb-1">Residuo Detectado</p>
+            <h2 id="residuo-titulo" class="text-3xl font-extrabold text-white">Esperando objeto...</h2>
+            <p id="contenedor-texto" class="text-lg font-semibold text-slate-300 mt-1">Acerca un residuo o sube una imagen</p>
+          </div>
+          <div id="contenedor-icono" class="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center text-4xl shrink-0">
+            🔍
+          </div>
+        </div>
+
+        <div class="mt-4 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-sm text-slate-300 flex items-start gap-2.5">
+          <span class="text-lg">♻️</span>
+          <p id="tip-texto">Muestra un objeto a la cámara o sube una fotografía para decidir si lo reciclas o lo transformas en un proyecto creativo.</p>
+        </div>
+
+        <!-- Botones de Acción Duales -->
+        <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-registrar" onclick="registrarResiduo()" disabled class="py-4 px-5 rounded-2xl bg-slate-800 text-slate-500 font-bold text-sm transition disabled:cursor-not-allowed">
+            Tirar al contenedor
+          </button>
+
+          <button id="btn-reutilizar" onclick="generarIdeasUpcycling()" disabled class="py-4 px-5 rounded-2xl bg-slate-800 text-slate-500 font-bold text-sm transition disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            💡 ¿Cómo reutilizarlo?
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL DE RECICLAJE CREATIVO -->
+      <div id="panel-upcycling" class="hidden bg-gradient-to-br from-indigo-950/90 via-slate-900 to-purple-950/70 border-2 border-indigo-500/40 rounded-3xl p-6 shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">✨</span>
+            <div>
+              <h3 class="text-lg font-extrabold text-white">Taller de Reciclaje Creativo (Upcycling)</h3>
+              <p class="text-xs text-indigo-300">Ideas generadas con visión artificial según la forma de tu objeto</p>
+            </div>
+          </div>
+          <button onclick="cerrarUpcycling()" class="text-slate-400 hover:text-white text-sm px-2 py-1 cursor-pointer">✕</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4 items-start bg-slate-950/60 p-4 rounded-2xl border border-indigo-500/20">
+          <img id="foto-capturada" class="w-24 h-24 object-cover rounded-xl border border-slate-700 shrink-0" alt="Objeto capturado" />
+          <div id="contenido-ideas" class="text-sm text-slate-200 space-y-3 w-full"></div>
+        </div>
+
+        <button id="btn-completar-upcycling" onclick="registrarUpcycling()" class="mt-4 w-full py-3.5 px-6 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25 transition cursor-pointer">
+          🎨 ¡Elegí una idea! Guardar en Taller DIY (+30 Eco-Puntos Bonus)
+        </button>
+      </div>
+
+    </section>
+
+    <!-- COLUMNA DERECHA: Contenedores + Taller DIY y Dashboard (5 columnas) -->
+    <section class="lg:col-span-5 flex flex-col gap-6">
+
+      <!-- ESTACIÓN DE CONTENEDORES Y TALLER DIY -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              🚮 Estación de Clasificación y DIY
+            </h3>
+            <p class="text-xs text-slate-400">Presiona cada espacio para ver lo que guardaste ahí</p>
+          </div>
+          <span id="estado-bote-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">
+            En espera
+          </span>
+        </div>
+
+        <!-- 5 Botes de Basura + 1 Cofre/Taller de Reutilización (6 columnas) -->
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2">
+          
+          <!-- Bote Amarillo: Plástico -->
+          <div id="bote-plastico" onclick="abrirModalContenedor('plastico')" title="Clic para ver objetos en el contenedor amarillo" class="flex flex-col items-center p-2 rounded-2xl bg-slate-950/80 border-2 border-slate-800 hover:border-yellow-400/70 hover:-translate-y-0.5 cursor-pointer transition-all duration-300">
+            <div class="w-full flex flex-col items-center mt-1">
+              <div class="tapa-bote w-10 h-1.5 bg-yellow-400 rounded-t-md shadow-sm"></div>
+              <div class="w-9 h-12 bg-gradient-to-b from-yellow-400 to-yellow-500 rounded-b-lg flex flex-col items-center justify-center text-slate-950 shadow-md relative mt-0.5">
+                <span class="text-base">🧴</span>
+                <span id="count-bote-plastico" class="text-[10px] font-black bg-slate-950/20 px-1.5 rounded-full">0</span>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold text-yellow-400 mt-1.5">Plástico</span>
+          </div>
+
+          <!-- Bote Verde: Vidrio -->
+          <div id="bote-vidrio" onclick="abrirModalContenedor('vidrio')" title="Clic para ver objetos en el contenedor verde" class="flex flex-col items-center p-2 rounded-2xl bg-slate-950/80 border-2 border-slate-800 hover:border-emerald-500/70 hover:-translate-y-0.5 cursor-pointer transition-all duration-300">
+            <div class="w-full flex flex-col items-center mt-1">
+              <div class="tapa-bote w-10 h-1.5 bg-emerald-500 rounded-t-md shadow-sm"></div>
+              <div class="w-9 h-12 bg-gradient-to-b from-emerald-500 to-emerald-600 rounded-b-lg flex flex-col items-center justify-center text-slate-950 shadow-md relative mt-0.5">
+                <span class="text-base">🍾</span>
+                <span id="count-bote-vidrio" class="text-[10px] font-black bg-slate-950/20 px-1.5 rounded-full">0</span>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold text-emerald-400 mt-1.5">Vidrio</span>
+          </div>
+
+          <!-- Bote Azul: Papel -->
+          <div id="bote-papel" onclick="abrirModalContenedor('papel')" title="Clic para ver objetos en el contenedor azul" class="flex flex-col items-center p-2 rounded-2xl bg-slate-950/80 border-2 border-slate-800 hover:border-blue-500/70 hover:-translate-y-0.5 cursor-pointer transition-all duration-300">
+            <div class="w-full flex flex-col items-center mt-1">
+              <div class="tapa-bote w-10 h-1.5 bg-blue-500 rounded-t-md shadow-sm"></div>
+              <div class="w-9 h-12 bg-gradient-to-b from-blue-500 to-blue-600 rounded-b-lg flex flex-col items-center justify-center text-white shadow-md relative mt-0.5">
+                <span class="text-base">📦</span>
+                <span id="count-bote-papel" class="text-[10px] font-black bg-slate-950/30 px-1.5 rounded-full">0</span>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold text-blue-400 mt-1.5">Papel</span>
+          </div>
+
+          <!-- Bote Marrón: Orgánico -->
+          <div id="bote-organico" onclick="abrirModalContenedor('organico')" title="Clic para ver objetos en el contenedor marrón" class="flex flex-col items-center p-2 rounded-2xl bg-slate-950/80 border-2 border-slate-800 hover:border-amber-600/70 hover:-translate-y-0.5 cursor-pointer transition-all duration-300">
+            <div class="w-full flex flex-col items-center mt-1">
+              <div class="tapa-bote w-10 h-1.5 bg-amber-600 rounded-t-md shadow-sm"></div>
+              <div class="w-9 h-12 bg-gradient-to-b from-amber-600 to-amber-700 rounded-b-lg flex flex-col items-center justify-center text-white shadow-md relative mt-0.5">
+                <span class="text-base">🍎</span>
+                <span id="count-bote-organico" class="text-[10px] font-black bg-slate-950/30 px-1.5 rounded-full">0</span>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold text-amber-500 mt-1.5">Orgánico</span>
+          </div>
+
+          <!-- Bote Gris: Basura -->
+          <div id="bote-basura" onclick="abrirModalContenedor('basura')" title="Clic para ver objetos en el contenedor gris" class="flex flex-col items-center p-2 rounded-2xl bg-slate-950/80 border-2 border-slate-800 hover:border-slate-400/70 hover:-translate-y-0.5 cursor-pointer transition-all duration-300">
+            <div class="w-full flex flex-col items-center mt-1">
+              <div class="tapa-bote w-10 h-1.5 bg-slate-400 rounded-t-md shadow-sm"></div>
+              <div class="w-9 h-12 bg-gradient-to-b from-slate-400 to-slate-500 rounded-b-lg flex flex-col items-center justify-center text-slate-950 shadow-md relative mt-0.5">
+                <span class="text-base">🗑️</span>
+                <span id="count-bote-basura" class="text-[10px] font-black bg-slate-950/20 px-1.5 rounded-full">0</span>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold text-slate-300 mt-1.5">Resto</span>
+          </div>
+
+          <!-- 6° CONTENEDOR TEMÁTICO: CAJA / TALLER DE REUTILIZACIÓN (DIY) -->
+          <div id="bote-reutilizado" onclick="abrirModalContenedor('reutilizado')" title="Clic para ver los objetos rescatados para manualidades DIY" class="flex flex-col items-center p-2 rounded-2xl bg-indigo-950/50 border-2 border-indigo-500/40 hover:border-indigo-400 hover:-translate-y-0.5 cursor-pointer transition-all duration-300">
+            <div class="w-full flex flex-col items-center mt-1">
+              <div class="tapa-bote w-11 h-2 bg-gradient-to-r from-indigo-400 via-purple-400 to-indigo-400 rounded-t-lg shadow-sm"></div>
+              <div class="w-10 h-12 bg-gradient-to-b from-indigo-500 to-purple-600 rounded-lg flex flex-col items-center justify-center text-white shadow-md shadow-indigo-500/20 relative mt-0.5 border border-indigo-300/30">
+                <span class="text-base">🎨</span>
+                <span id="count-bote-reutilizado" class="text-[10px] font-black bg-slate-950/40 px-1.5 rounded-full">0</span>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold text-indigo-300 mt-1.5">Taller DIY</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-semibold text-slate-400">Eco-Puntos</p>
+          <p id="kpi-puntos" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Reutilizar da doble puntaje</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-semibold text-slate-400">Objetos Salvados</p>
+          <p id="kpi-piezas" class="text-3xl font-extrabold text-white mt-1">0</p>
+          <p id="kpi-reutilizados" class="text-xs text-indigo-400 mt-1">0 reutilizados con DIY</p>
+        </div>
+      </div>
+
+      <!-- Equivalencia Ambiental -->
+      <div class="bg-gradient-to-r from-emerald-950/60 to-slate-900 border border-emerald-800/40 rounded-2xl p-5">
+        <p class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Impacto Real Equivalente</p>
+        <p id="equivalencia-texto" class="text-sm text-slate-200">
+          Clasifica o reutiliza tu primer objeto para medir tu impacto positivo.
+        </p>
+      </div>
+
+      <!-- Gráfica -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex-1 flex flex-col justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Distribución de Materiales</h3>
+          <p class="text-xs text-slate-400 mb-4">Desglose por categoría detectada</p>
+        </div>
+        <div class="relative h-56 w-full flex items-center justify-center">
+          <canvas id="graficaResiduos"></canvas>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // RUTA LOCAL A TU MODELO DESCARGADO
+    const URL_MODELO = "./my_model/";
+
+    let model, webcam, maxPredictions;
+    let animationId = null;
+    let modeloActivo = false;
+    let modoActual = "camara";
+    let vozActiva = true;
+    let categoriaActual = null;
+    let etiquetaActual = "";
+    let ultimaCategoriaHablada = "";
+    let chartInstance = null;
+
+    let stats = JSON.parse(localStorage.getItem("ecovision_studio_stats")) || {
+      puntos: 0,
+      piezas: 0,
+      reutilizados: 0,
+      co2: 0,
+      agua: 0,
+      conteo: { plastico: 0, vidrio: 0, papel: 0, organico: 0, basura: 0 },
+      historial: []
+    };
+
+    if (!stats.historial) stats.historial = [];
+
+    const INFO_CONTENEDORES = {
+      plastico: {
+        nombre: "Plástico / Envases",
+        contenedor: "Contenedor AMARILLO",
+        icono: "🧴",
+        borde: "border-yellow-400",
+        bgBtn: "bg-yellow-400 hover:bg-yellow-300 text-slate-950",
+        tip: "Si lo tiras: aplástalo y déjale la tapa. Si lo reutilizas: sirve genial para macetas o estuches.",
+        co2: 0.08, agua: 2.5, puntos: 15
+      },
+      vidrio: {
+        nombre: "Vidrio",
+        contenedor: "Contenedor VERDE",
+        icono: "🍾",
+        borde: "border-emerald-500",
+        bgBtn: "bg-emerald-500 hover:bg-emerald-400 text-slate-950",
+        tip: "Si lo tiras: quítale la tapa metálica. Si lo reutilizas: ideal para lámparas o floreros.",
+        co2: 0.30, agua: 1.2, puntos: 20
+      },
+      papel: {
+        nombre: "Papel y Cartón",
+        contenedor: "Contenedor AZUL",
+        icono: "📦",
+        borde: "border-blue-500",
+        bgBtn: "bg-blue-500 hover:bg-blue-400 text-white",
+        tip: "Si lo tiras: pliega el cartón (sin grasa). Si lo reutilizas: perfecto para organizadores de escritorio.",
+        co2: 0.15, agua: 4.0, puntos: 15
+      },
+      organico: {
+        nombre: "Residuo Orgánico",
+        contenedor: "Contenedor MARRÓN",
+        icono: "🍎",
+        borde: "border-amber-700",
+        bgBtn: "bg-amber-700 hover:bg-amber-600 text-white",
+        tip: "Ideal para composta casera o fertilizante líquido natural para plantas.",
+        co2: 0.05, agua: 0.5, puntos: 10
+      },
+      basura: {
+        nombre: "Basura General (Resto)",
+        contenedor: "Contenedor GRIS",
+        icono: "🗑️",
+        borde: "border-slate-400",
+        bgBtn: "bg-slate-300 hover:bg-white text-slate-950",
+        tip: "Residuo no reciclable convencionalmente. Consulta si alguna pieza sirve para manualidades.",
+        co2: 0.01, agua: 0.0, puntos: 5
+      },
+      reutilizado: {
+        nombre: "Proyectos Creativos (Upcycling)",
+        contenedor: "Taller Creativo DIY",
+        icono: "🎨",
+        borde: "border-indigo-400",
+        bgBtn: "bg-indigo-500 hover:bg-indigo-400 text-white",
+        tip: "Objetos rescatados para darles una segunda vida en casa.",
+        co2: 0, agua: 0, puntos: 30
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedKey = localStorage.getItem("gemini_api_key");
+      if (savedKey) document.getElementById("api-key-input").value = savedKey;
+      inicializarGrafica();
+      actualizarDashboard();
+    });
+
+    function guardarApiKey() {
+      const key = document.getElementById("api-key-input").value.trim();
+      localStorage.setItem("gemini_api_key", key);
+    }
+
+    function toggleModalHistorial() {
+      document.getElementById("modal-historial").classList.toggle("hidden");
+    }
+
+    function abrirModalContenedor(tipo) {
+      const info = INFO_CONTENEDORES[tipo];
+      if (!info) return;
+
+      const modal = document.getElementById("modal-contenedor-detalle");
+      const caja = document.getElementById("modal-contenedor-caja");
+      const iconoEl = document.getElementById("detalle-bote-icono");
+      const tituloEl = document.getElementById("detalle-bote-titulo");
+      const subtituloEl = document.getElementById("detalle-bote-subtitulo");
+      const listaEl = document.getElementById("lista-objetos-bote");
+
+      const itemsBote = (stats.historial || []).filter(item => {
+        if (item.tipoContenedor) {
+          return item.tipoContenedor === tipo;
+        }
+        if (tipo === "reutilizado") {
+          return item.accion && item.accion.includes("Upcycling");
+        }
+        return item.accion && item.accion.includes(info.contenedor);
+      });
+
+      caja.className = `bg-slate-900 border-2 ${info.borde} rounded-3xl w-full max-w-lg max-h-[82vh] flex flex-col shadow-2xl overflow-hidden`;
+      iconoEl.innerText = info.icono;
+      tituloEl.innerText = info.contenedor;
+      subtituloEl.innerText = tipo === "reutilizado"
+        ? `Objetos rescatados para manualidades • ${itemsBote.length} ${itemsBote.length === 1 ? "proyecto" : "proyectos"}`
+        : `${info.nombre} • ${itemsBote.length} ${itemsBote.length === 1 ? "objeto depositado" : "objetos depositados"}`;
+
+      if (itemsBote.length === 0) {
+        listaEl.innerHTML = `
+          <div class="text-center py-10 space-y-2">
+            <div class="text-4xl opacity-50">${info.icono}</div>
+            <p class="text-sm font-semibold text-slate-400">Este espacio aún está vacío.</p>
+            <p class="text-xs text-slate-500">${tipo === "reutilizado" ? "Presiona '💡 ¿Cómo reutilizarlo?' en cualquier objeto para guardarlo aquí." : `Escanea un residuo de tipo ${info.nombre.toLowerCase()} y tíralo aquí.`}</p>
+          </div>
+        `;
+      } else {
+        listaEl.innerHTML = itemsBote.map(item => `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="flex items-center gap-3 min-w-0">
+              ${item.foto
+                ? `<img src="${item.foto}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0" />`
+                : `<div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-xl shrink-0">${item.icono}</div>`
+              }
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-white truncate">${item.icono} ${item.nombre}</p>
+                <p class="text-xs text-slate-400 truncate">${tipo === "reutilizado" ? "Rescatado para DIY" : "Depositado"} a las <span class="text-slate-300 font-semibold">${item.hora}</span></p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${tipo === "reutilizado" ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/30" : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"} border shrink-0">
+              +${item.puntos} pts
+            </span>
+          </div>
+        `).join("");
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    function cerrarModalContenedor() {
+      document.getElementById("modal-contenedor-detalle").classList.add("hidden");
+    }
+
+    function resaltarContenedorDestino(tipoActivo) {
+      const botesBasura = ["plastico", "vidrio", "papel", "organico", "basura"];
+      const tallerEl = document.getElementById("bote-reutilizado");
+      const badge = document.getElementById("estado-bote-badge");
+
+      botesBasura.forEach(t => {
+        const el = document.getElementById(`bote-${t}`);
+        if (!el) return;
+        if (t === tipoActivo) {
+          el.className = `flex flex-col items-center p-2 rounded-2xl bg-slate-900 border-2 ${INFO_CONTENEDORES[t].borde} scale-105 shadow-lg cursor-pointer transition-all duration-300`;
+        } else if (tipoActivo) {
+          el.className = "flex flex-col items-center p-2 rounded-2xl bg-slate-950/80 border-2 border-slate-800 opacity-60 hover:opacity-100 cursor-pointer transition-all duration-300";
+        } else {
+          el.className = "flex flex-col items-center p-2 rounded-2xl bg-slate-950/80 border-2 border-slate-800 hover:-translate-y-0.5 cursor-pointer transition-all duration-300";
+        }
+      });
+
+      if (tallerEl) {
+        tallerEl.className = tipoActivo
+          ? "flex flex-col items-center p-2 rounded-2xl bg-indigo-950/70 border-2 border-indigo-400/80 hover:scale-105 cursor-pointer transition-all duration-300 shadow-md shadow-indigo-500/10"
+          : "flex flex-col items-center p-2 rounded-2xl bg-indigo-950/50 border-2 border-indigo-500/40 hover:border-indigo-400 hover:-translate-y-0.5 cursor-pointer transition-all duration-300";
+      }
+
+      if (tipoActivo && INFO_CONTENEDORES[tipoActivo]) {
+        badge.innerText = `Destino: ${INFO_CONTENEDORES[tipoActivo].contenedor.replace("Contenedor ", "")} o DIY`;
+        badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+      } else {
+        badge.innerText = "En espera";
+        badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400";
+      }
+    }
+
+    function animarObjetoAlContenedor(tipo, fotoDataUrl, iconoFallback, callbackFinal, origenPersonalizado = null) {
+      const boteDestino = document.getElementById(`bote-${tipo}`);
+      const origenEl = origenPersonalizado || document.getElementById("contenedor-icono");
+
+      if (!boteDestino || !origenEl) {
+        if (callbackFinal) callbackFinal();
+        return;
+      }
+
+      const rectOrigen = origenEl.getBoundingClientRect();
+      const rectDestino = boteDestino.getBoundingClientRect();
+
+      boteDestino.classList.add("bote-abierto");
+
+      const volador = document.createElement("div");
+      volador.style.position = "fixed";
+      volador.style.left = `${rectOrigen.left + rectOrigen.width / 2 - 28}px`;
+      volador.style.top = `${rectOrigen.top + rectOrigen.height / 2 - 28}px`;
+      volador.style.width = "56px";
+      volador.style.height = "56px";
+      volador.style.zIndex = "9999";
+      volador.style.pointerEvents = "none";
+      volador.style.borderRadius = "14px";
+      volador.style.overflow = "hidden";
+      volador.style.boxShadow = "0 12px 28px rgba(0,0,0,0.65)";
+      volador.style.border = tipo === "reutilizado" ? "2px solid #818cf8" : "2px solid #34d399";
+      volador.style.background = "#0f172a";
+      volador.style.display = "flex";
+      volador.style.alignItems = "center";
+      volador.style.justifyContent = "center";
+      volador.style.transition = "all 0.65s cubic-bezier(0.22, 1, 0.36, 1)";
+
+      if (fotoDataUrl) {
+        volador.innerHTML = `<img src="${fotoDataUrl}" style="width:100%;height:100%;object-fit:cover;" />`;
+      } else {
+        volador.innerHTML = `<span style="font-size:28px;">${iconoFallback}</span>`;
+      }
+
+      document.body.appendChild(volador);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const destinoX = rectDestino.left + rectDestino.width / 2 - 28;
+          const destinoY = rectDestino.top + 10;
+          volador.style.left = `${destinoX}px`;
+          volador.style.top = `${destinoY}px`;
+          volador.style.transform = "scale(0.35) rotate(220deg)";
+          volador.style.opacity = "0.2";
+        });
+      });
+
+      setTimeout(() => {
+        volador.remove();
+        boteDestino.classList.remove("bote-abierto");
+        boteDestino.classList.add("bote-tragando");
+
+        setTimeout(() => {
+          boteDestino.classList.remove("bote-tragando");
+        }, 500);
+
+        if (callbackFinal) callbackFinal();
+      }, 650);
+    }
+
+    async function cambiarModo(nuevoModo) {
+      modoActual = nuevoModo;
+      const tabCamara = document.getElementById("tab-camara");
+      const tabImagen = document.getElementById("tab-imagen");
+      const vistaCamara = document.getElementById("vista-camara");
+      const vistaImagen = document.getElementById("vista-imagen");
+
+      ultimaCategoriaHablada = "";
+      cerrarUpcycling();
+
+      if (nuevoModo === "camara") {
+        tabCamara.className = "py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-500 text-slate-950 transition cursor-pointer";
+        tabImagen.className = "py-2 px-3 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition cursor-pointer";
+        vistaCamara.classList.remove("hidden");
+        vistaImagen.classList.add("hidden");
+
+        if (webcam && model) {
+          modeloActivo = true;
+          animationId = window.requestAnimationFrame(loop);
+          document.getElementById("status-dot").className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+          document.getElementById("status-text").innerText = "Escáner activo en tiempo real";
+        } else {
+          mostrarEnEspera();
+        }
+      } else {
+        tabImagen.className = "py-2 px-3 rounded-xl text-xs font-extrabold bg-indigo-500 text-white transition cursor-pointer";
+        tabCamara.className = "py-2 px-3 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition cursor-pointer";
+        vistaImagen.classList.remove("hidden");
+        vistaCamara.classList.add("hidden");
+
+        modeloActivo = false;
+        if (animationId) {
+          window.cancelAnimationFrame(animationId);
+          animationId = null;
+        }
+
+        document.getElementById("status-dot").className = "w-2.5 h-2.5 rounded-full bg-indigo-400";
+        document.getElementById("status-text").innerText = "Modo análisis por fotografía";
+
+        if (!model) {
+          document.getElementById("status-text").innerText = "Cargando modelo local...";
+          model = await tmImage.load(URL_MODELO + "model.json", URL_MODELO + "metadata.json");
+          maxPredictions = model.getTotalClasses();
+          document.getElementById("status-text").innerText = "Listo: selecciona una imagen";
+        }
+
+        const imgPreview = document.getElementById("imagen-preview");
+        if (!imgPreview.classList.contains("hidden") && imgPreview.getAttribute("src")) {
+          await predecirDesdeElemento(imgPreview, true);
+        } else {
+          mostrarEnEspera();
+        }
+      }
+    }
+
+    async function procesarImagenSubida(event) {
+      const archivo = event.target.files[0];
+      if (!archivo) return;
+
+      const statusText = document.getElementById("status-text");
+      statusText.innerText = "Analizando fotografía...";
+
+      if (!model) {
+        model = await tmImage.load(URL_MODELO + "model.json", URL_MODELO + "metadata.json");
+        maxPredictions = model.getTotalClasses();
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const imgPreview = document.getElementById("imagen-preview");
+        const placeholder = document.getElementById("placeholder-subida");
+        const btnQuitar = document.getElementById("btn-quitar-imagen");
+
+        imgPreview.onload = async function() {
+          placeholder.classList.add("hidden");
+          imgPreview.classList.remove("hidden");
+          btnQuitar.classList.remove("hidden");
+          ultimaCategoriaHablada = "";
+          await predecirDesdeElemento(imgPreview, true);
+          statusText.innerText = "Imagen analizada correctamente";
+        };
+        imgPreview.src = e.target.result;
+      };
+      reader.readAsDataURL(archivo);
+    }
+
+    function quitarImagen() {
+      const imgPreview = document.getElementById("imagen-preview");
+      const placeholder = document.getElementById("placeholder-subida");
+      const inputArchivo = document.getElementById("input-archivo");
+      const btnQuitar = document.getElementById("btn-quitar-imagen");
+
+      imgPreview.removeAttribute("src");
+      imgPreview.classList.add("hidden");
+      placeholder.classList.remove("hidden");
+      btnQuitar.classList.add("hidden");
+      inputArchivo.value = "";
+
+      ultimaCategoriaHablada = "";
+      document.getElementById("confianza-badge").innerText = "Confianza: 0%";
+      document.getElementById("status-text").innerText = "Imagen eliminada. Sube otra foto.";
+      cerrarUpcycling();
+      mostrarEnEspera();
+    }
+
+    async function init() {
+      const btn = document.getElementById("btn-iniciar");
+      const statusText = document.getElementById("status-text");
+      const statusDot = document.getElementById("status-dot");
+
+      btn.disabled = true;
+      btn.innerText = "⏳ Cargando modelo...";
+      statusText.innerText = "Cargando red neuronal local...";
+
+      try {
+        if (!model) {
+          model = await tmImage.load(URL_MODELO + "model.json", URL_MODELO + "metadata.json");
+          maxPredictions = model.getTotalClasses();
+        }
+
+        webcam = new tmImage.Webcam(400, 400, true);
+        await webcam.setup();
+        await webcam.play();
+        modeloActivo = true;
+        animationId = window.requestAnimationFrame(loop);
+
+        const container = document.getElementById("webcam-container");
+        container.innerHTML = "";
+        container.classList.remove("border-dashed");
+        container.appendChild(webcam.canvas);
+
+        btn.style.display = "none";
+        statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+        statusText.innerText = "Escáner activo en tiempo real";
+      } catch (error) {
+        btn.disabled = false;
+        btn.innerText = "⚠️ Reintentar cámara";
+        statusText.innerText = "Error de cámara o Live Server";
+      }
+    }
+
+    async function reiniciarModelo() {
+      const statusText = document.getElementById("status-text");
+      const statusDot = document.getElementById("status-dot");
+
+      statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
+      statusText.innerText = "Reiniciando sistema completo...";
+      modeloActivo = false;
+
+      if (animationId) {
+        window.cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+
+      if (webcam) {
+        try { await webcam.stop(); } catch (e) {}
+        webcam = null;
+      }
+
+      stats = {
+        puntos: 0,
+        piezas: 0,
+        reutilizados: 0,
+        co2: 0,
+        agua: 0,
+        conteo: { plastico: 0, vidrio: 0, papel: 0, organico: 0, basura: 0 },
+        historial: []
+      };
+      document.getElementById("equivalencia-texto").innerText = "Clasifica o reutiliza tu primer objeto para medir tu impacto positivo.";
+      guardarYActualizar();
+
+      model = null;
+      ultimaCategoriaHablada = "";
+      document.getElementById("confianza-badge").innerText = "Confianza: 0%";
+      mostrarEnEspera();
+      cerrarUpcycling();
+      cerrarModalContenedor();
+
+      if (modoActual === "camara") {
+        const container = document.getElementById("webcam-container");
+        container.classList.add("border-dashed");
+        container.innerHTML = `<p class="text-indigo-300 text-sm text-center px-6 animate-pulse">Reiniciando modelo de IA...</p>`;
+        await init();
+      } else {
+        quitarImagen();
+        statusText.innerText = "Recargando modelo...";
+        model = await tmImage.load(URL_MODELO + "model.json", URL_MODELO + "metadata.json");
+        maxPredictions = model.getTotalClasses();
+        statusDot.className = "w-2.5 h-2.5 rounded-full bg-indigo-400";
+        statusText.innerText = "Modelo reiniciado. Listo para nueva imagen.";
+      }
+
+      hablar("Sistema reiniciado. Nivel uno y contadores en cero.");
+    }
+
+    async function loop() {
+      if (!modeloActivo || !webcam || modoActual !== "camara") return;
+      webcam.update();
+      await predecirDesdeElemento(webcam.canvas, false);
+      animationId = window.requestAnimationFrame(loop);
+    }
+
+    function mapearCategoria(nombreClase) {
+      const texto = nombreClase.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (texto.includes("fondo") || texto.includes("nada") || texto.includes("vacio")) return "fondo";
+      if (texto.includes("plast") || texto.includes("botella") || texto.includes("lata") || texto.includes("amarill")) return "plastico";
+      if (texto.includes("vidr") || texto.includes("cristal") || texto.includes("verd")) return "vidrio";
+      if (texto.includes("papel") || texto.includes("carton") || texto.includes("azul")) return "papel";
+      if (texto.includes("organ") || texto.includes("comida") || texto.includes("fruta") || texto.includes("marron")) return "organico";
+      return "basura";
+    }
+
+    async function predecirDesdeElemento(elementoVisual, esImagenEstatica) {
+      if (!model || !elementoVisual) return;
+      const prediction = await model.predict(elementoVisual);
+      let mejor = prediction[0];
+      for (let i = 1; i < maxPredictions; i++) {
+        if (prediction[i].probability > mejor.probability) mejor = prediction[i];
+      }
+
+      const porcentaje = Math.round(mejor.probability * 100);
+      document.getElementById("confianza-badge").innerText = `Confianza: ${porcentaje}%`;
+
+      const tipo = mapearCategoria(mejor.className);
+      const umbral = esImagenEstatica ? 55 : 78;
+
+      if (porcentaje < umbral || tipo === "fondo") {
+        mostrarEnEspera();
+        return;
+      }
+
+      actualizarTarjetaResultado(tipo, mejor.className);
+    }
+
+    function mostrarEnEspera() {
+      categoriaActual = null;
+      resaltarContenedorDestino(null);
+
+      document.getElementById("tarjeta-resultado").className = "bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 transition-all duration-300";
+      document.getElementById("residuo-titulo").innerText = "Esperando objeto...";
+      document.getElementById("contenedor-texto").innerText = "Acerca un residuo o sube una imagen";
+      document.getElementById("contenedor-icono").innerText = "🔍";
+
+      const btnReg = document.getElementById("btn-registrar");
+      btnReg.disabled = true;
+      btnReg.className = "py-4 px-5 rounded-2xl bg-slate-800 text-slate-500 font-bold text-sm transition disabled:cursor-not-allowed";
+      btnReg.innerText = "Tirar al contenedor";
+
+      const btnReu = document.getElementById("btn-reutilizar");
+      btnReu.disabled = true;
+      btnReu.className = "py-4 px-5 rounded-2xl bg-slate-800 text-slate-500 font-bold text-sm transition disabled:cursor-not-allowed flex items-center justify-center gap-2";
+    }
+
+    function actualizarTarjetaResultado(tipo, etiquetaOriginal) {
+      categoriaActual = tipo;
+      etiquetaActual = etiquetaOriginal;
+      const info = INFO_CONTENEDORES[tipo];
+
+      resaltarContenedorDestino(tipo);
+
+      document.getElementById("tarjeta-resultado").className = `bg-slate-900 border-2 ${info.borde} rounded-3xl p-6 transition-all duration-300 shadow-lg`;
+      document.getElementById("residuo-titulo").innerText = `${info.nombre} (${etiquetaOriginal})`;
+      document.getElementById("contenedor-texto").innerText = `➡️ Va en el ${info.contenedor}`;
+      document.getElementById("contenedor-icono").innerText = info.icono;
+      document.getElementById("tip-texto").innerText = info.tip;
+
+      const btnReg = document.getElementById("btn-registrar");
+      btnReg.disabled = false;
+      btnReg.className = `py-4 px-5 rounded-2xl ${info.bgBtn} font-extrabold text-sm shadow-lg transition cursor-pointer`;
+      btnReg.innerText = `✅ Tirar en ${info.contenedor.replace("Contenedor ", "")} (+${info.puntos} pts)`;
+
+      const btnReu = document.getElementById("btn-reutilizar");
+      btnReu.disabled = false;
+      btnReu.className = "py-4 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25 transition cursor-pointer flex items-center justify-center gap-2";
+
+      if (ultimaCategoriaHablada !== tipo) {
+        ultimaCategoriaHablada = tipo;
+        hablar(`${info.nombre}. Va en el ${info.contenedor}, o presiona reutilizar para ver ideas creativas.`);
+      }
+    }
+
+    function obtenerCapturaActual(tamanoMax = 600, calidad = 0.8) {
+      const fuente = modoActual === "camara"
+        ? (webcam ? webcam.canvas : null)
+        : document.getElementById("imagen-preview");
+
+      if (!fuente) return "";
+
+      const tempCanvas = document.createElement("canvas");
+      const anchoOrig = fuente.videoWidth || fuente.naturalWidth || fuente.width || 400;
+      const altoOrig = fuente.videoHeight || fuente.naturalHeight || fuente.height || 400;
+
+      const escala = Math.min(1, tamanoMax / Math.max(anchoOrig, altoOrig));
+      tempCanvas.width = Math.round(anchoOrig * escala);
+      tempCanvas.height = Math.round(altoOrig * escala);
+
+      const ctx = tempCanvas.getContext("2d");
+      ctx.drawImage(fuente, 0, 0, tempCanvas.width, tempCanvas.height);
+      return tempCanvas.toDataURL("image/jpeg", calidad);
+    }
+
+    async function generarIdeasUpcycling() {
+      if (!categoriaActual) return;
+
+      const dataUrl = obtenerCapturaActual(600, 0.8);
+      if (!dataUrl) return;
+
+      const apiKey = document.getElementById("api-key-input").value.trim();
+      const panel = document.getElementById("panel-upcycling");
+      const contenedorIdeas = document.getElementById("contenido-ideas");
+      const fotoImg = document.getElementById("foto-capturada");
+
+      const base64Image = dataUrl.split(",")[1];
+      fotoImg.src = dataUrl;
+
+      panel.classList.remove("hidden");
+      panel.scrollIntoView({ behavior: "smooth" });
+
+      if (!apiKey) {
+        contenedorIdeas.innerHTML = `
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200">
+            <p class="font-bold">⚠️ Falta tu API Key de Gemini</p>
+            <p class="text-xs mt-1">Pega tu clave gratuita de Google AI Studio en la barra superior.</p>
+          </div>
+        `;
+        return;
+      }
+
+      contenedorIdeas.innerHTML = `<p class="animate-pulse text-indigo-300 font-semibold">🧠 Analizando la forma y material de tu objeto con IA...</p>`;
+
+      const prompt = `Eres un experto en diseño sustentable y upcycling (reciclaje creativo). 
+      El usuario muestra este objeto (clasificado como: ${etiquetaActual}). 
+      Observa exactamente qué objeto es en la imagen y dame 3 ideas prácticas, creativas y fáciles de hacer en casa para reutilizarlo.
+      Responde en español usando exactamente este formato HTML limpio (sin bloques de código markdown):
+      <div class="space-y-2.5">
+        <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+          <p class="font-bold text-indigo-300">1. [Nombre del proyecto creativo]</p>
+          <p class="text-xs text-slate-300 mt-0.5">[Explicación breve en 2 pasos de cómo hacerlo]</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+          <p class="font-bold text-emerald-300">2. [Nombre del proyecto creativo]</p>
+          <p class="text-xs text-slate-300 mt-0.5">[Explicación breve en 2 pasos de cómo hacerlo]</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+          <p class="font-bold text-amber-300">3. [Nombre del proyecto creativo]</p>
+          <p class="text-xs text-slate-300 mt-0.5">[Explicación breve en 2 pasos de cómo hacerlo]</p>
+        </div>
+      </div>`;
+
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: "image/jpeg", data: base64Image } }
+              ]
+            }]
+          })
+        });
+
+        const data = await response.json();
+        if (data.error) throw new Error(data.error.message);
+
+        let respuestaIA = data.candidates[0].content.parts[0].text;
+        respuestaIA = respuestaIA.replace(/```html|```/g, "").trim();
+        contenedorIdeas.innerHTML = respuestaIA;
+        hablar("Listo, aquí tienes tres ideas creativas para reutilizar tu objeto.");
+      } catch (err) {
+        contenedorIdeas.innerHTML = `<p class="text-rose-400 text-xs">Error al conectar con Gemini: ${err.message}.</p>`;
+      }
+    }
+
+    function cerrarUpcycling() {
+      document.getElementById("panel-upcycling").classList.add("hidden");
+    }
+
+    function agregarAlHistorial(nombre, accion, puntos, icono, foto, tipoContenedor = null) {
+      const hora = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      stats.historial.unshift({ nombre, accion, puntos, icono, foto, hora, tipoContenedor });
+      if (stats.historial.length > 50) stats.historial.pop();
+    }
+
+    function registrarResiduo() {
+      if (!categoriaActual) return;
+      const tipoElegido = categoriaActual;
+      const etiquetaElegida = etiquetaActual;
+      const info = INFO_CONTENEDORES[tipoElegido];
+      const foto = obtenerCapturaActual(90, 0.6);
+
+      const btnReg = document.getElementById("btn-registrar");
+      btnReg.disabled = true;
+
+      hablar(`Depositando en el ${info.contenedor}. Ganaste ${info.puntos} eco puntos.`);
+
+      animarObjetoAlContenedor(tipoElegido, foto, info.icono, () => {
+        stats.puntos += info.puntos;
+        stats.piezas += 1;
+        stats.co2 += info.co2;
+        stats.agua += info.agua;
+        stats.conteo[tipoElegido] += 1;
+
+        agregarAlHistorial(
+          `${info.nombre} (${etiquetaElegida})`,
+          `Depositado en ${info.contenedor}`,
+          info.puntos,
+          info.icono,
+          foto,
+          tipoElegido
+        );
+
+        guardarYActualizar();
+        ultimaCategoriaHablada = "";
+
+        if (modoActual === "camara") {
+          mostrarEnEspera();
+        } else {
+          quitarImagen();
+        }
+      });
+    }
+
+    function registrarUpcycling() {
+      const cat = categoriaActual || "plastico";
+      const etiquetaElegida = etiquetaActual || "Objeto";
+      const info = INFO_CONTENEDORES[cat];
+      const foto = obtenerCapturaActual(90, 0.6) || document.getElementById("foto-capturada").src;
+      const origenFoto = document.getElementById("foto-capturada");
+
+      hablar("¡Increíble! Guardado en tu Taller creativo. Ganaste 30 eco puntos.");
+
+      animarObjetoAlContenedor("reutilizado", foto, "🎨", () => {
+        stats.puntos += 30;
+        stats.piezas += 1;
+        stats.reutilizados += 1;
+        stats.co2 += info.co2 * 1.5;
+        stats.agua += info.agua * 1.5;
+        stats.conteo[cat] += 1;
+
+        agregarAlHistorial(
+          `${info.nombre} (${etiquetaElegida})`,
+          "Reutilizado con Upcycling DIY",
+          30,
+          "🎨",
+          foto,
+          "reutilizado"
+        );
+
+        guardarYActualizar();
+        cerrarUpcycling();
+        ultimaCategoriaHablada = "";
+
+        if (modoActual === "camara") {
+          mostrarEnEspera();
+        } else {
+          quitarImagen();
+        }
+      }, origenFoto);
+    }
+
+    function enviarHistorialGmail() {
+      if (!stats.historial || stats.historial.length === 0) {
+        alert("El historial está vacío. Escanea al menos un objeto antes de enviar el reporte.");
+        return;
+      }
+
+      const listaTexto = stats.historial
+        .map((item, idx) => `${idx + 1}. [${item.hora}] ${item.nombre} — ${item.accion} (+${item.puntos} pts)`)
+        .join("\n");
+
+      const asunto = encodeURIComponent("Reporte EcoVision Studio — Historial de Reciclaje");
+      const cuerpo = encodeURIComponent(
+        `Hola,\n\nAquí está el resumen de actividad registrado en EcoVision Studio:\n\n` +
+        `• Eco-Puntos totales: ${stats.puntos}\n` +
+        `• Objetos clasificados: ${stats.piezas} (${stats.reutilizados} reutilizados con DIY)\n\n` +
+        `Detalle del historial:\n${listaTexto}\n`
+      );
+
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${asunto}&body=${cuerpo}`, "_blank");
+    }
+
+    function borrarHistorial() {
+      if (!confirm("¿Seguro que quieres borrar todo el historial y reiniciar tus puntos a cero?")) return;
+      stats = {
+        puntos: 0,
+        piezas: 0,
+        reutilizados: 0,
+        co2: 0,
+        agua: 0,
+        conteo: { plastico: 0, vidrio: 0, papel: 0, organico: 0, basura: 0 },
+        historial: []
+      };
+      document.getElementById("equivalencia-texto").innerText = "Clasifica o reutiliza tu primer objeto para medir tu impacto positivo.";
+      guardarYActualizar();
+      hablar("Historial borrado.");
+    }
+
+    function guardarYActualizar() {
+      localStorage.setItem("ecovision_studio_stats", JSON.stringify(stats));
+      actualizarDashboard();
+    }
+
+    function renderizarHistorial() {
+      const contenedor = document.getElementById("lista-historial");
+      const badge = document.getElementById("contador-historial-badge");
+      badge.innerText = stats.historial ? stats.historial.length : 0;
+
+      if (!stats.historial || stats.historial.length === 0) {
+        contenedor.innerHTML = `<p class="text-sm text-slate-500 text-center py-10">Aún no hay objetos registrados en el historial.</p>`;
+        return;
+      }
+
+      contenedor.innerHTML = stats.historial.map(item => `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="flex items-center gap-3 min-w-0">
+            ${item.foto
+              ? `<img src="${item.foto}" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0" />`
+              : `<div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-xl shrink-0">${item.icono}</div>`
+            }
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-white truncate">${item.icono} ${item.nombre}</p>
+              <p class="text-xs text-slate-400 truncate">${item.accion} • <span class="text-slate-500">${item.hora}</span></p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+            +${item.puntos} pts
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function actualizarDashboard() {
+      document.getElementById("kpi-puntos").innerText = stats.puntos;
+      document.getElementById("kpi-piezas").innerText = stats.piezas;
+      document.getElementById("kpi-reutilizados").innerText = `${stats.reutilizados} reutilizados con DIY`;
+
+      document.getElementById("count-bote-plastico").innerText = stats.conteo.plastico;
+      document.getElementById("count-bote-vidrio").innerText = stats.conteo.vidrio;
+      document.getElementById("count-bote-papel").innerText = stats.conteo.papel;
+      document.getElementById("count-bote-organico").innerText = stats.conteo.organico;
+      document.getElementById("count-bote-basura").innerText = stats.conteo.basura;
+      document.getElementById("count-bote-reutilizado").innerText = stats.reutilizados;
+
+      const badge = document.getElementById("badge-nivel");
+      if (stats.puntos >= 200) badge.innerText = "🌍 Nivel 4: Guardián del Planeta";
+      else if (stats.puntos >= 100) badge.innerText = "🎨 Nivel 3: Maestro del Upcycling";
+      else if (stats.puntos >= 40) badge.innerText = "🌿 Nivel 2: Reciclador Activo";
+      else badge.innerText = "🌱 Nivel 1: Aprendiz Verde";
+
+      if (stats.piezas > 0) {
+        const celulares = Math.max(1, Math.round(stats.co2 * 120));
+        const vasosAgua = Math.max(1, Math.round(stats.agua * 4));
+        document.getElementById("equivalencia-texto").innerText =
+          `Has evitado emisiones equivalentes a cargar ${celulares} celulares y ahorrado ${vasosAgua} vasos de agua.`;
+      }
+
+      if (chartInstance) {
+        chartInstance.data.datasets[0].data = [
+          stats.conteo.plastico, stats.conteo.vidrio, stats.conteo.papel, stats.conteo.organico, stats.conteo.basura
+        ];
+        chartInstance.update();
+      }
+
+      renderizarHistorial();
+    }
+
+    function inicializarGrafica() {
+      const ctx = document.getElementById("graficaResiduos").getContext("2d");
+      chartInstance = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: ["Plástico", "Vidrio", "Papel", "Orgánico", "Basura"],
+          datasets: [{
+            data: [stats.conteo.plastico, stats.conteo.vidrio, stats.conteo.papel, stats.conteo.organico, stats.conteo.basura],
+            backgroundColor: ["#facc15", "#10b981", "#3b82f6", "#b45309", "#94a3b8"],
+            borderColor: "#0f172a",
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "right", labels: { color: "#cbd5e1", font: { size: 11 } } } }
+        }
+      });
+    }
+
+    function hablar(texto) {
+      if (!vozActiva || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const mensaje = new SpeechSynthesisUtterance(texto);
+      mensaje.lang = "es-MX";
+      mensaje.rate = 1.05;
+      window.speechSynthesis.speak(mensaje);
+    }
+
+    function toggleVoz() {
+      vozActiva = !vozActiva;
+      document.getElementById("btn-voz").innerText = vozActiva ? "🔊 Voz: ON" : "🔇 Voz: OFF";
+    }
+  </script>
+</body>
+</html>
